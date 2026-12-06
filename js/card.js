@@ -79,13 +79,19 @@
 
     // 표시
     $('resDeduction').innerHTML = Dang.num(deduction) + '<small>원</small>';
-    $('resDeductionNote').textContent = rawDeduction > limit
-      ? '기본 한도 ' + Dang.won(limit) + ' + 추가 한도 ' + Dang.won(extraUsed) + ' 적용'
-      : '한도 여유 ' + Dang.won(Math.max(0, limit - deduction));
+    if (totalSpend < minUse) {
+      $('resDeductionNote').textContent = '최저사용금액 미달 — 공제 0원';
+    } else if (rawDeduction > limit) {
+      $('resDeductionNote').textContent = '기본 한도 ' + Dang.won(limit) + ' + 추가 한도 ' + Dang.won(extraUsed) + ' 적용';
+    } else {
+      $('resDeductionNote').textContent = '한도 여유 ' + Dang.won(Math.max(0, limit - deduction));
+    }
 
     $('rowTotalSpend').textContent = Dang.won(totalSpend);
     $('rowMinUse').textContent = Dang.won(minUse);
-    $('rowOver').textContent = Dang.won(Math.max(0, totalSpend - minUse));
+    $('rowOver').textContent = totalSpend >= minUse
+      ? Dang.won(totalSpend - minUse)
+      : '미달 ' + Dang.won(minUse - totalSpend);
     $('rowRaw').textContent = Dang.won(rawDeduction);
     $('rowLimit').textContent = Dang.won(limit);
     $('rowExtra').textContent = Dang.won(extraUsed);

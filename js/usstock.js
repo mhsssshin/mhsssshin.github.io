@@ -44,12 +44,12 @@
     $('resTax').innerHTML = Dang.num(totalTax) + '<small>원</small>';
     $('resTaxNote').textContent = taxBase > 0
       ? '과세표준 ' + won(taxBase) + ' × 22%'
-      : '과세표준이 0원이라 낼 세금이 없습니다.';
+      : (netGain <= 0 ? '양도차익이 없어 낼 세금이 없습니다.' : '기본공제 250만 원 안이라 낼 세금이 없습니다.');
 
     $('rowGain').textContent = won(gainKrw);
-    $('rowExpense').textContent = '-' + won(expense);
+    $('rowExpense').textContent = expense > 0 ? '-' + won(expense) : won(0);
     $('rowNetGain').textContent = won(netGain);
-    $('rowBasic').textContent = '-' + won(usedDeduction);
+    $('rowBasic').textContent = usedDeduction > 0 ? '-' + won(usedDeduction) : won(0);
     $('rowTaxBase').textContent = won(taxBase);
     $('rowIncomeTax').textContent = won(incomeTax);
     $('rowLocalTax').textContent = won(localTax);
