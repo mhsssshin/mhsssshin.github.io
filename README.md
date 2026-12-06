@@ -2,7 +2,7 @@
 
 한국 직장인·투자자를 위한 초소형 계산기 사이트. 순수 정적 HTML/CSS/JS로 만들었고, GitHub Pages에서 바로 서비스합니다.
 
-**운영 URL**: https://mhsssshin.github.io/webtool/
+**운영 URL**: https://mhsssshin.github.io/
 
 ## 구성
 

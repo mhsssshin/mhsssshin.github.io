@@ -5,4 +5,4 @@ Allow: /
 User-agent: Mediapartners-Google
 Allow: /
 
-Sitemap: https://mhsssshin.github.io/webtool/sitemap.xml
+Sitemap: https://mhsssshin.github.io/sitemap.xml
