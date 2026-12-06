@@ -521,7 +521,8 @@ a:hover { text-decoration: none; }
 }
 .page-hero h1 { margin-top: 8px; font-size: clamp(27px, 4vw, 38px); font-weight: 800; color: var(--ink); }
 .page-hero .lead { margin-top: 12px; }
-.doc { max-width: 780px; padding: 48px 0 72px; }
+.doc { max-width: 780px; padding: 20px 0 72px; }
+.page-hero + .section { padding-top: 44px; }
 .doc h2 { margin: 34px 0 10px; font-size: 19px; font-weight: 800; color: var(--ink); }
 .doc h2:first-child { margin-top: 0; }
 .doc p { margin: 10px 0; font-size: 14.5px; color: var(--slate-600); }
