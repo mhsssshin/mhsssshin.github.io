@@ -1,0 +1,42 @@
+{
+  "inkwarden": {
+    "head": "d433b1e",
+    "kb": 1008,
+    "date": "2026-12-18"
+  },
+  "marbleworks": {
+    "head": "4e927bf",
+    "kb": 1025,
+    "date": "2026-12-18"
+  },
+  "haulerang": {
+    "head": "4fe9ebe",
+    "kb": 1920,
+    "date": "2026-12-18"
+  },
+  "bistro-empire": {
+    "head": "6ffecf4",
+    "kb": 294,
+    "date": "2026-12-18"
+  },
+  "echo-heist": {
+    "head": "01167c5",
+    "kb": 161,
+    "date": "2026-12-18"
+  },
+  "chroma-frontier": {
+    "head": "d334575",
+    "kb": 656,
+    "date": "2026-12-18"
+  },
+  "aegis-core": {
+    "head": "f760cce",
+    "kb": 209,
+    "date": "2026-12-18"
+  },
+  "orbital-tether": {
+    "head": "4873692",
+    "kb": 182,
+    "date": "2026-12-18"
+  }
+}

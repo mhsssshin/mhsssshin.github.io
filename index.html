@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>댕동 허브 — 2026 연말정산 계산기 · 게임 · 교육 앱을 한곳에</title>
-<meta name="description" content="직접 만들고 운영하는 웹 프로젝트 허브. 2026년 세율을 반영한 댕동 계산기 7종(연말정산 환급·연봉·퇴직금·프리랜서 환급·양도세·카드 공제·AI API 비용), 턴제 픽셀 영토전 게임 크로마 프론티어, 아이를 위한 로롱에듀(로롱수학·로롱한글·로롱북스)를 바로 열 수 있습니다.">
+<title>댕동 허브 — 2026 연말정산 계산기 · 웹 게임 9종 · 교육 앱을 한곳에</title>
+<meta name="description" content="직접 만들고 운영하는 웹 프로젝트 허브. 2026년 세율을 반영한 댕동 계산기 7종(연말정산 환급·연봉·퇴직금·프리랜서 환급·양도세·카드 공제·AI API 비용), 직접 만든 웹 게임 9종(드로잉 디펜스·물리 퍼즐·경영·액션), 아이를 위한 로롱에듀(로롱수학·로롱한글·로롱북스)를 바로 열 수 있습니다.">
 <link rel="canonical" href="https://mhsssshin.github.io/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/hub.css">
@@ -32,7 +32,7 @@
     <a class="logo" href="/"><span class="logo-mark">댕</span>댕동 허브</a>
     <nav class="nav" aria-label="프로젝트 바로가기">
       <a href="#tools">웹툴</a>
-      <a href="#game">게임</a>
+      <a href="/games/">게임</a>
       <a href="#edu">교육</a>
       <a href="/about.html">소개</a>
     </nav>
@@ -56,7 +56,7 @@
     </div>
     <ul class="hero-stats">
       <li><strong>3</strong><span>프로젝트</span></li>
-      <li><strong>11</strong><span>웹 앱</span></li>
+      <li><strong>19</strong><span>웹 앱</span></li>
       <li><strong>0원</strong><span>회원가입·설치</span></li>
     </ul>
     </div>
@@ -66,7 +66,7 @@
         <div class="mock-bar"><span></span><span></span><span></span><em>mhsssshin.github.io</em></div>
         <div class="mock-body">
           <div class="mock-row tools"><i>₩</i><div><strong>댕동 계산기</strong><small>연봉 · 퇴직금 · 프리랜서 환급</small></div><b>›</b></div>
-          <div class="mock-row game"><i>◈</i><div><strong>크로마 프론티어</strong><small>턴제 영토전 퍼즐</small></div><b>›</b></div>
+          <div class="mock-row game"><i>◈</i><div><strong>게임 9종</strong><small>잉크워든 · 마블웍스 · 하울러랑</small></div><b>›</b></div>
           <div class="mock-row edu"><i>✎</i><div><strong>로롱에듀</strong><small>수학 · 한글 · 동화책</small></div><b>›</b></div>
         </div>
       </div>
@@ -115,17 +115,19 @@
           </span>
           <span class="tag">웹 게임</span>
         </div>
-        <h3>크로마 프론티어</h3>
+        <h3>웹 게임 9종</h3>
         <p class="desc">
-          원소를 섞어 땅을 빼앗는 쿼터뷰 픽셀 영토전 퍼즐.
-          20턴 안에 다섯 장의 패로 전선을 만들고, 원소 조합과 연쇄 반응으로 판을 뒤집습니다.
+          직접 기획하고 만든 HTML5 게임 모음. 아이콘을 누르면 설치 없이 바로 시작하고,
+          PC는 마우스·키보드로, 휴대폰은 터치로 플레이합니다.
         </p>
-        <ul class="mini-list plain">
-          <li><span>턴제 영토 점유 퍼즐</span><em>8×8 보드</em></li>
-          <li><span>원소 조합 · 연쇄 반응</span><em>전략의 핵심</em></li>
-          <li><span>설치 없이 웹에서</span><em>Unity WebGL</em></li>
+        <ul class="mini-list">
+          <li><a href="/games/inkwarden.html"><span>잉크워든</span><em>먹선 드로잉 디펜스</em></a></li>
+          <li><a href="/games/marbleworks.html"><span>마블웍스</span><em>구슬 분류 물리 퍼즐</em></a></li>
+          <li><a href="/games/haulerang.html"><span>하울러랑</span><em>원버튼 부메랑</em></a></li>
+          <li><a href="/games/bistro-empire.html"><span>비스트로 엠파이어</span><em>식당 경영</em></a></li>
+          <li><a href="/games/chroma-frontier-unity.html"><span>크로마 프론티어</span><em>턴제 영토전 퍼즐</em></a></li>
         </ul>
-        <a class="card-cta" href="/ChromaFrontier/">게임 시작하기 <span aria-hidden="true">→</span></a>
+        <a class="card-cta" href="/games/">게임 전체 보기 <span aria-hidden="true">→</span></a>
       </article>
 
       <article class="card card-edu" id="edu">
@@ -160,7 +162,7 @@
       <h3>계산기는 ‘내 숫자’로 다시 계산할 때 쓸모가 있습니다</h3>
       <p>연봉 5,000만 원이라는 평균값이 아니라, 올해 받은 총급여와 부양가족 수, 카드 사용액, 월세, 연금저축 납입액을 넣어야 결과가 달라집니다. <a href="/webtool/year-end-tax.html">2026 연말정산 환급 계산기</a>는 총급여에서 근로소득공제와 인적공제, 4대보험료, 신용카드·주택청약 소득공제를 차례로 빼고 6~45% 기본세율을 적용한 뒤, 근로소득세액공제·자녀·연금저축·월세 세액공제를 반영해 결정세액을 구합니다. 여기에 회사가 매달 뗀 기납부세액을 비교해 환급액 또는 추가납부액을 보여줍니다. <a href="/webtool/salary.html">연봉 실수령액 계산기</a>는 같은 세법을 월 단위로 쪼개 4대보험과 소득세를 보여주고, <a href="/webtool/card.html">카드 공제 시뮬레이터</a>는 총급여 25% 문턱과 결제수단별 공제율을 따로 계산합니다. <a href="/webtool/freelancer-tax.html">프리랜서 3.3% 환급 계산기</a>는 5월 종합소득세 정산을, <a href="/webtool/retirement.html">퇴직금·실업급여 계산기</a>는 퇴직소득세와 구직급여를 다룹니다. <a href="/webtool/us-stock.html">미국주식 양도소득세</a>와 <a href="/webtool/ai-api-cost.html">AI API 비용</a> 계산기는 투자자와 개발자를 위한 도구입니다.</p>
       <h3>게임과 교육 앱은 설치 없이</h3>
-      <p>게임과 교육 앱은 설치 없이 브라우저에서 바로 실행됩니다. <a href="/ChromaFrontier/">크로마 프론티어</a>는 원소를 섞어 8×8 보드의 땅을 빼앗는 턴제 퍼즐이고, <a href="/RR_Math/">로롱수학</a>·<a href="/RR_Hangul/">로롱한글</a>·<a href="/RR_books/">로롱북스</a>는 만 4~5세부터 초등 저학년까지 아이가 고른 난이도로 따라가는 학습 앱입니다. 부모가 옆에서 같이 봐도 좋고, 아이가 혼자 켜 두어도 되는 것을 목표로 만들었습니다.</p>
+      <p>게임과 교육 앱은 설치 없이 브라우저에서 바로 실행됩니다. <a href="/games/">게임</a> 페이지에는 먹으로 선을 그려 등불을 지키는 <a href="/games/inkwarden.html">잉크워든</a>, 구슬을 색깔별로 나누는 <a href="/games/marbleworks.html">마블웍스</a>, 원소를 섞어 땅을 빼앗는 <a href="/games/chroma-frontier-unity.html">크로마 프론티어</a> 등 직접 만든 게임 9종이 아이콘으로 모여 있고, <a href="/RR_Math/">로롱수학</a>·<a href="/RR_Hangul/">로롱한글</a>·<a href="/RR_books/">로롱북스</a>는 만 4~5세부터 초등 저학년까지 아이가 고른 난이도로 따라가는 학습 앱입니다. 부모가 옆에서 같이 봐도 좋고, 아이가 혼자 켜 두어도 되는 것을 목표로 만들었습니다.</p>
       <h3>숫자의 근거를 함께 적습니다</h3>
       <p>모든 계산기 아래에는 어떤 법 조문과 고시를 기준으로 했는지, 그 값이 언제부터 시행되는지 적어 두었습니다. 세법은 해마다 바뀌기 때문에 계산 결과만 믿기보다 근거를 함께 읽고, 최종 신고 전에는 국세청 홈택스나 세무 전문가의 확인을 권합니다. 새 계산기는 매주 목요일 저녁에 하나씩 추가되고, 기존 계산기도 요율이 바뀌면 다시 손봅니다.</p>
     </div>
@@ -193,8 +195,16 @@
       <div class="map-col">
         <h3><span class="map-dot game" aria-hidden="true"></span>게임</h3>
         <ul>
-          <li><a href="/ChromaFrontier/">크로마 프론티어</a><span>웹에서 바로 플레이</span></li>
-          <li><a href="https://github.com/mhsssshin/ChromaFrontier" target="_blank" rel="noopener">게임 저장소</a><span>GitHub</span></li>
+          <li><a href="/games/">게임 전체</a><span>9종 · 바로 플레이</span></li>
+          <li><a href="/games/inkwarden.html">잉크워든</a><span>드로잉 디펜스</span></li>
+          <li><a href="/games/marbleworks.html">마블웍스</a><span>물리 퍼즐</span></li>
+          <li><a href="/games/haulerang.html">하울러랑</a><span>원버튼 캐주얼</span></li>
+          <li><a href="/games/bistro-empire.html">비스트로 엠파이어</a><span>식당 경영</span></li>
+          <li><a href="/games/echo-heist.html">에코 하이스트</a><span>루프 액션 퍼즐</span></li>
+          <li><a href="/games/chroma-frontier-unity.html">크로마 프론티어</a><span>턴제 영토전</span></li>
+          <li><a href="/games/chroma-frontier.html">크로마 프론티어 디펜스</a><span>머지 디펜스</span></li>
+          <li><a href="/games/aegis-core.html">이지스 코어</a><span>네온 로그라이트</span></li>
+          <li><a href="/games/orbital-tether.html">오비탈 테더</a><span>우주 물리 액션</span></li>
         </ul>
       </div>
 
@@ -247,7 +257,7 @@
       </div>
       <nav class="footer-links" aria-label="바닥글 링크">
         <a href="/webtool/">댕동 계산기</a>
-        <a href="/ChromaFrontier/">크로마 프론티어</a>
+        <a href="/games/">게임</a>
         <a href="/RR_Math/">로롱수학</a>
         <a href="/RR_Hangul/">로롱한글</a>
         <a href="/RR_books/">로롱북스</a>
