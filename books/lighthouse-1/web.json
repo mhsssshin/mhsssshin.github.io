@@ -1,0 +1,150 @@
+{
+ "slug": "lighthouse-1",
+ "title": "알람이 울리면",
+ "series": "IT 장애 해결 소설 · PROJECT LIGHTHOUSE 1",
+ "urls": [
+  "/books/lighthouse-1/",
+  "/books/lighthouse-1/full.html",
+  "/books/lighthouse-1/prologue.html",
+  "/books/lighthouse-1/ep01.html",
+  "/books/lighthouse-1/ep02.html",
+  "/books/lighthouse-1/ep03.html",
+  "/books/lighthouse-1/ep04.html",
+  "/books/lighthouse-1/ep05.html",
+  "/books/lighthouse-1/ep06.html",
+  "/books/lighthouse-1/ep07.html",
+  "/books/lighthouse-1/ep08.html",
+  "/books/lighthouse-1/ep09.html",
+  "/books/lighthouse-1/ep10.html",
+  "/books/lighthouse-1/ep11.html",
+  "/books/lighthouse-1/ep12.html",
+  "/books/lighthouse-1/ep13.html",
+  "/books/lighthouse-1/ep14.html",
+  "/books/lighthouse-1/ep15.html",
+  "/books/lighthouse-1/ep16.html",
+  "/books/lighthouse-1/ep17.html",
+  "/books/lighthouse-1/ep18.html",
+  "/books/lighthouse-1/ep19.html",
+  "/books/lighthouse-1/ep20.html",
+  "/books/lighthouse-1/epilogue.html",
+  "/books/lighthouse-1/appendix.html"
+ ],
+ "cover": true,
+ "chapters": [
+  {
+   "name": "prologue",
+   "full": "프롤로그. 첫 출근, 첫 알람",
+   "logline": ""
+  },
+  {
+   "name": "ep01",
+   "full": "1화. 전화까지 끊긴 월요일",
+   "logline": "월요일 아침, 본사 사무실의 인터넷과 내선전화가 한꺼번에 멈췄다. 서버도 회선도 멀쩡했다."
+  },
+  {
+   "name": "ep02",
+   "full": "2화. 이중화의 배신",
+   "logline": "새벽 정기 점검. 전원 한 줄을 내려도 아무 일 없어야 했다. 서버마다 전원이 두 개씩 있었으니까."
+  },
+  {
+   "name": "ep03",
+   "full": "3화. 자정의 자물쇠",
+   "logline": "금요일 자정, 정각에 결제가 멈췄다. 30분 전에 배포가 있었다. 모두가 배포를 의심했다."
+  },
+  {
+   "name": "ep04",
+   "full": "4화. 반만 돌아오는 대답",
+   "logline": "새 결제 수단 오픈까지 사흘. 파트너사로 보낸 요청은 나가는데, 대답이 돌아오지 않는다. 고치고 나니 이번엔 절반만 돌아온다."
+  },
+  {
+   "name": "ep05",
+   "full": "5화. 반이나 남았는데",
+   "logline": "디스크가 꽉 찼다는 오류가 쏟아졌다. 그런데 디스크는 절반이나 비어 있었다."
+  },
+  {
+   "name": "ep06",
+   "full": "6화. 명령어조차 거부당한 밤",
+   "logline": "서버에 접속은 된다. 그런데 ls도, ps도, top도 실행되지 않는다. CPU는 7퍼센트, 메모리도 넉넉하다."
+  },
+  {
+   "name": "ep07",
+   "full": "7화. 범인을 찾으려다 범인이 되다",
+   "logline": "간헐적인 결제 누락의 원인을 찾으려고 로그를 자세히 켰다. 5분 뒤, 결제 서버 전체가 느려지기 시작했다."
+  },
+  {
+   "name": "ep08",
+   "full": "8화. 5분의 차이",
+   "logline": "월요일 아침, 로그인이 세 번에 한 번꼴로 실패한다. 같은 사람이 같은 비밀번호로 다시 누르면 된다. 코드는 지난주 그대로다."
+  },
+  {
+   "name": "ep09",
+   "full": "9화. 540만 건의 산책",
+   "logline": "장맛비가 쏟아지던 오후 2시, 쇼핑몰 화면이 넘어가지 않는다. 웹 서버는 멀쩡하다. 데이터베이스의 CPU가 100퍼센트에 붙어 있다."
+  },
+  {
+   "name": "ep10",
+   "full": "10화. 처리 중…",
+   "logline": "저녁 8시 타임세일. 결제 버튼을 누른 고객의 화면이 ‘처리 중…’에서 멈춘다. 로그에는 같은 문장이 쏟아진다. 교착 상태가 발견되었습니다."
+  },
+  {
+   "name": "ep11",
+   "full": "11화. 빈 의자가 없다",
+   "logline": "트래픽은 평소와 같다. DB도 한가하다. 그런데 주문 서버가 DB에 줄을 서서 30초를 기다리다 포기한다. 의자가 다 찼다고 한다."
+  },
+  {
+   "name": "ep12",
+   "full": "12화. 스스로 꺼진 노드",
+   "logline": "오후 3시 20분, 주문 DB 서버 한 대가 예고 없이 스스로 재부팅했다. 누가 끈 게 아니었다. 서버가 스스로 내린 결정이었다."
+  },
+  {
+   "name": "ep13",
+   "full": "13화. 잊지 않는 서버",
+   "logline": "새 기능을 연 지 네 시간. 상품 서버 한 대가 점점 느려지더니 쓰러진다. 재시작하면 멀쩡하다. 그리고 네 시간 뒤, 또 쓰러진다."
+  },
+  {
+   "name": "ep14",
+   "full": "14화. 남의 얼굴",
+   "logline": "마이페이지를 열었더니 모르는 사람의 이름과 주소가 떠 있다. 해킹인가. 아니다. 너무 친절한 기억 장치가, 한 사람의 답장을 모두에게 돌려주고 있었다."
+  },
+  {
+   "name": "ep15",
+   "full": "15화. 줄은 줄지 않는다",
+   "logline": "결제는 됐는데 결제 완료 알림이 30분째 오지 않는다. 메시지가 줄을 서 있다. 50만 건. 처리하는 쪽은 열심히 일하는데, 줄은 줄지 않고 오히려 늘어난다."
+  },
+  {
+   "name": "ep16",
+   "full": "16화. 문은 하나, 손님은 오만 오천",
+   "logline": "화요일 오후, 클라우드의 서버들이 일제히 바깥과 연락이 끊긴다. 결제 대행사도, 택배사도, 보안 패치 저장소도. 서버는 멀쩡하다. 바깥으로 나가는 문 하나가 막혔다."
+  },
+  {
+   "name": "ep17",
+   "full": "17화. 열려 있던 창고",
+   "logline": "보안팀에서 전화가 온다. 검색 사이트에 우리 고객의 반품 신청서가 뜬다고. 창고 문은 3년 동안 열려 있었다. 서둘러 닫자, 이번에는 쇼핑몰의 모든 상품 사진이 사라진다."
+  },
+  {
+   "name": "ep18",
+   "full": "18화. 일어나기도 전에",
+   "logline": "캐시 서버가 20초 동안 자리를 바꿨다. 그게 전부였다. 그런데 주문 서버 스무 개가 한꺼번에 재시작되더니, 캐시가 돌아온 뒤에도 다시 일어나지 못한다. 일어나는 데 70초가 걸리는데, 30초 만에 깨워서 쓰러뜨리고 있었다."
+  },
+  {
+   "name": "ep19",
+   "full": "19화. 쫓겨난 손님들",
+   "logline": "평일 오후, 쿠버네티스 노드 하나가 NotReady가 된다. 그 위의 파드들이 줄줄이 Evicted. 범인은 그 노드에 살던 작은 컨테이너 하나였다. 아무도 그 컨테이너에게 얼마나 먹어도 되는지 말해 주지 않았다."
+  },
+  {
+   "name": "ep20",
+   "full": "20화. 아무것도 실패하지 않은 아침",
+   "logline": "12월 2일 아침, 공개 저장소에 올라온 수정 요청에 자동 검사가 하나도 돌지 않는다. 빨간불도 초록불도 없다. 아무것도 실패하지 않았는데, 아무것도 합칠 수 없다. 내일은 연말 행사 첫날이다."
+  },
+  {
+   "name": "epilogue",
+   "full": "에필로그. 네 번째 모니터",
+   "logline": ""
+  },
+  {
+   "name": "appendix",
+   "full": "부록",
+   "logline": ""
+  }
+ ]
+}

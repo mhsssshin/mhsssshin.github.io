@@ -293,7 +293,7 @@ a:hover { text-decoration: none; }
 /* ---------- Project cards ---------- */
 .hub-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 .card {
@@ -326,6 +326,7 @@ a:hover { text-decoration: none; }
 .card-tools { --c: #2563eb; --c-soft: #eef4ff; }
 .card-game  { --c: #7c3aed; --c-soft: #f3edff; }
 .card-edu   { --c: #059669; --c-soft: #e9f8f1; }
+.card-book  { --c: #1F2A44; --c-soft: #e9edf5; }
 
 .card-top {
   display: flex;
@@ -415,7 +416,7 @@ a:hover { text-decoration: none; }
 /* ---------- Sitemap ---------- */
 .map-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 28px 24px;
 }
 .map-col h3 {
@@ -434,6 +435,7 @@ a:hover { text-decoration: none; }
 .map-dot.tools { background: #2563eb; }
 .map-dot.game { background: #7c3aed; }
 .map-dot.edu { background: #059669; }
+.map-dot.book { background: #1F2A44; }
 .map-dot.site { background: var(--slate-400); }
 .map-col li {
   display: flex;

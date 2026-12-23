@@ -12,6 +12,7 @@ GitHub Pages 루트 저장소(`mhsssshin.github.io`)의 `main` 브랜치에서 �
 | 댕동 계산기 | `/webtool/` | 2026 연봉 실수령액·미국주식 양도세·카드 소득공제 계산기 3종 (별도 저장소 `mhsssshin/webtool`) |
 | 게임 | `/games/` | 직접 만든 웹 게임 9종을 아이콘 그리드로 모은 포털. 게임마다 플레이 페이지 `/games/<slug>.html` |
 | 크로마 프론티어 | `/ChromaFrontier/` | 원소 조합 턴제 픽셀 영토전 퍼즐 (Unity WebGL, `mhsssshin/ChromaFrontier`). `/games/`에도 타일로 들어 있음 |
+| 책 | `/books/` | 웹에서 읽는 책. `books/<slug>/`는 ebook 저장소의 `scripts/build_web.py`로 만든 **생성물이니 직접 고치지 말 것** (책 목록·`books/sitemap.xml`도 같이 생성) |
 | 로롱에듀 | `/RR_Math/` · `/RR_Hangul/` · `/RR_books/` | 아이 맞춤 학습 앱 — 로롱수학·로롱한글·로롱북스 |
 
 ## 파일

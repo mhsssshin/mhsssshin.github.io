@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2화. 이중화의 배신 — 알람이 울리면</title>
+<meta name="description" content="새벽 정기 점검. 전원 한 줄을 내려도 아무 일 없어야 했다. 서버마다 전원이 두 개씩 있었으니까.">
+<link rel="canonical" href="https://mhsssshin.github.io/books/lighthouse-1/ep02.html">
+<meta property="og:type" content="book"><meta property="og:title" content="2화. 이중화의 배신 — 알람이 울리면">
+<meta property="og:description" content="새벽 정기 점검. 전원 한 줄을 내려도 아무 일 없어야 했다. 서버마다 전원이 두 개씩 있었으니까."><meta property="og:url" content="https://mhsssshin.github.io/books/lighthouse-1/ep02.html">
+<meta property="og:image" content="https://mhsssshin.github.io/books/lighthouse-1/img/og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/books/lighthouse-1/book.css">
+<meta name="lh-lock" content="lighthouse-1;JfYpePX1mPgmUzeXCA3ATg==;250000;QdyPXbIEvVM+yvax4KIU7wwKLu2cn4F+MXGBUHsw">
+<script>try{var s=JSON.parse(localStorage.getItem('lh-read')||'{}');if(s.dark)document.documentElement.classList.add('dark');if(s.fs)document.documentElement.style.setProperty('--fs',s.fs+'px');}catch(e){}</script>
+</head>
+<body class="focus" data-page="ep02">
+<header class="top"><div class="top-in">
+<a class="home" href="/" title="댕동 허브">댕동 허브</a><span class="sep">/</span><a href="/books/">책</a><span class="sep">/</span><a href="/books/lighthouse-1/">알람이 울리면</a><span class="sep">/</span><span class="cur">2화</span>
+<div class="tools"><button type="button" data-act="fs-" title="글자 작게">가-</button><button type="button" data-act="fs+" title="글자 크게">가+</button><button type="button" data-act="dark" title="어두운 화면">◐</button></div>
+</div><div class="progress"><span></span></div></header>
+<main class="read"><div class="crumb">IT 장애 해결 소설 · PROJECT LIGHTHOUSE 1 · 1부 봄</div><article class="chapter"><header class="ch-open"><div class="ch-kind">EPISODE</div><div class="ch-num">02</div><h1>이중화의 배신</h1></header>
+<div class="logline">
+<p>새벽 정기 점검. 전원 한 줄을 내려도 아무 일 없어야 했다. 서버마다 전원이 두 개씩 있었으니까.</p>
+</div>
+<p>4월 둘째 주 화요일, 새벽 1시 40분.</p>
+<p>지후는 IDC<a href="#ep02-fn1" class="footnote-ref" title="인터넷 데이터 센터(Internet Data Center). 회사의 서버를 모아 두는 외부 전산 시설. 전기·냉방·보안이 갖춰진 건물에 서버를 맡겨 운영한다." id="ep02-fnref1" role="doc-noteref"><sup>1</sup></a> 출입문 앞에서 하품을 삼켰다.</p>
+<p>밤 근무는 처음이었다. 정확히는 근무가 아니라 견학이었다. 윤재가 정기 전원 점검에 따라와 보라고 했을 때, 지후는 거절하는 법을 몰랐다.</p>
+<p class="dlg">“졸리면 말해. 전산실에서 조는 건 괜찮은데, 케이블 밟고 넘어지는 건 안 괜찮아.”<br />
+윤재가 출입증을 찍으며 말했다.</p>
+<p>문이 열리자 냉기와 소음이 한꺼번에 몰려왔다. 수백 대의 팬이 동시에 도는 소리였다. 바닥은 구멍 뚫린 철판이었고, 그 아래로 찬 바람이 올라왔다.</p>
+<p class="dlg">“오늘 하는 건 UPS<a href="#ep02-fn2" class="footnote-ref" title="무정전 전원 장치(Uninterruptible Power Supply). 정전이 나도 배터리로 잠시 전기를 대 주어, 서버가 갑자기 꺼지지 않게 한다." id="ep02-fnref2" role="doc-noteref"><sup>2</sup></a> 점검이야. 건물 전기가 끊겨도 서버가 안 꺼지게 버텨 주는 커다란 배터리 장치.”</p>
+<p>윤재가 벽에 붙은 배치도를 손전등으로 비췄다.</p>
+<p class="dlg">“우리 전산실은 전원이 두 갈래로 들어와. A라인, B라인. 각각 다른 UPS를 거쳐서 랙(장비를 층층이 꽂는 철제 선반)마다 따로 들어가.”</p>
+<p class="dlg">“그럼 오늘은 A를 끄는 거예요?”</p>
+<p class="dlg">“A를 30분 동안 내리고 UPS를 점검해. 그동안은 B 혼자 다 먹여 살리는 거지.”</p>
+<p>지후는 수첩을 폈다. 작업 계획서는 어제 메일로 받아서 이미 세 번 읽었다.</p>
+<div class="evidence">
+<p><strong>[자료 2-1] 작업 계획서 요약</strong> (전날 승인된 것)</p>
+<div class="tbl"><table>
+
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>작업</td>
+<td>A라인 UPS 정기 점검(배터리·전환 시험)</td>
+</tr>
+<tr>
+<td>시간</td>
+<td>02:00~02:30, A라인 전원 차단</td>
+</tr>
+<tr>
+<td>대상</td>
+<td>전산실 1열~6열 전체 랙의 A라인</td>
+</tr>
+<tr>
+<td>영향</td>
+<td><strong>없음 예상</strong> — 전 서버 전원 공급 장치(PSU) 이중화, B라인으로 무중단 운영</td>
+</tr>
+<tr>
+<td>담당</td>
+<td>도윤재(현장), 전력 업체 2명, 한서진(원격 대기)</td>
+</tr>
+<tr>
+<td>원복 기준</td>
+<td>서비스 영향 발생 시 즉시 A라인 재투입</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p class="dlg">“영향 없음 예상.”<br />
+지후가 소리 내어 읽었다.</p>
+<p class="dlg">“매년 하는 거야. 한 번도 문제 없었어.”</p>
+<p>윤재는 그렇게 말하면서도, 랙 사이를 한 줄씩 걸으며 손전등으로 무언가를 확인하고 있었다. 지후가 무엇을 보느냐고 묻기 전에 전력 업체 직원이 손을 들었다.</p>
+<p class="dlg">“A라인 내립니다. 2시 10분.”</p>
+<div class="scene" aria-hidden="true">◆　◆　◆</div>
+<p>차단기가 내려가는 소리는 생각보다 작았다. 철컥, 하고 끝이었다.</p>
+<p>전산실의 소음은 그대로였다. 팬은 계속 돌았고, 랙 앞면의 초록 불빛들도 그대로였다. 지후는 숨을 내쉬었다.</p>
+<p>그때 윤재의 휴대폰이 울렸다.</p>
+<p class="dlg">“예, 팀장님.”</p>
+<p>스피커 너머로 서진의 목소리가 들렸다. 집에서 노트북으로 대시보드를 보고 있다고 했다.</p>
+<p class="dlg">“윤재 씨, 결제가 0이에요. 2시 10분부터.”</p>
+<p>윤재의 얼굴이 굳었다.</p>
+<p>지후는 서진이 메신저로 보낸 화면을 열었다. 결제 성공 건수 그래프가 절벽처럼 떨어져 있었다.</p>
+<div class="evidence">
+<p><strong>[자료 2-2] 결제 대시보드</strong> (02:05~02:15, 1분 단위)</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>시각</th>
+<th>결제 시도</th>
+<th>결제 성공</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>02:07</td>
+<td>212</td>
+<td>209</td>
+<td>정상</td>
+</tr>
+<tr>
+<td>02:08</td>
+<td>198</td>
+<td>196</td>
+<td>정상</td>
+</tr>
+<tr>
+<td>02:09</td>
+<td>205</td>
+<td>203</td>
+<td>정상</td>
+</tr>
+<tr>
+<td>02:10</td>
+<td>187</td>
+<td>41</td>
+<td>급감</td>
+</tr>
+<tr>
+<td>02:11</td>
+<td>230</td>
+<td>0</td>
+<td>응답 없음</td>
+</tr>
+<tr>
+<td>02:12</td>
+<td>264</td>
+<td>0</td>
+<td>응답 없음</td>
+</tr>
+</tbody>
+</table></div>
+<p>새벽 시간이지만 해외 결제와 예약 주문 때문에 분당 200건 안팎이 들어온다.</p>
+</div>
+<p class="dlg">“A라인 다시 올려요?”<br />
+전력 업체 직원이 물었다.</p>
+<p class="dlg">“잠깐만요.”<br />
+윤재가 손을 들었다.</p>
+<p class="dlg">“지금 올리면 UPS가 점검 모드라 오히려 위험할 수 있어요. 어디가 꺼졌는지부터 봐야 해요.”</p>
+<p>서진의 목소리가 다시 들렸다.</p>
+<p class="dlg">“모니터링에서 꺼진 서버만 불러 줄게요. 결제 WAS<a href="#ep02-fn3" class="footnote-ref" title="웹 애플리케이션 서버(Web Application Server). 쇼핑몰의 결제·주문 같은 실제 업무 프로그램이 돌아가는 서버." id="ep02-fnref3" role="doc-noteref"><sup>3</sup></a> 1, 2, 3번. 결제 DB 1번. 네 대 다 응답 없음. 나머지는 살아 있어요.”</p>
+<p class="dlg">“네 대 다 같은 랙이에요. 4열 7번.”</p>
+<p>윤재는 이미 걷고 있었다. 지후가 뒤따랐다.</p>
+<p>4열 7번 랙 앞에 서자, 지후도 바로 알 수 있었다. 다른 랙은 전부 초록 불이 깜빡이는데, 그 랙의 가운데 네 칸만 까맸다.</p>
+<div class="scene" aria-hidden="true">◆　◆　◆</div>
+<p class="dlg">“말이 안 돼.”<br />
+윤재가 중얼거렸다.</p>
+<p class="dlg">“저 서버들도 전원이 두 개씩이야. 하나가 죽어도 나머지 하나로 돌아가야 해.”</p>
+<p>지후는 수첩에 적었다. <em>02:10 A라인 차단 → 결제 서버 4대만 꺼짐(4열 7번). 다른 랙은 정상.</em></p>
+<p>그때 메신저 <code>#장애대응</code> 채널에 태오가 들어왔다. 새벽에 깬 모양이었다.</p>
+<blockquote>
+<p>태오: 결제 0 보고 깼어요. 혹시 B라인 UPS도 같이 내려간 거 아니에요? 업체가 차단기 잘못 내렸다거나.</p>
+</blockquote>
+<p>나쁘지 않은 가설이었다. 윤재가 전력 업체 직원을 돌아봤다.</p>
+<p class="dlg">“B라인 UPS 상태요.”</p>
+<p class="dlg">“정상입니다. 부하 61퍼센트, 출력 정상.”</p>
+<p>업체 직원이 UPS 패널을 손전등으로 비춰 보였다. 숫자는 흔들림 없이 떠 있었다.</p>
+<p class="dlg">“B가 살아 있으면, 다른 랙 서버들이 멀쩡한 게 설명이 되지.”<br />
+윤재가 말했다.</p>
+<p class="dlg">“문제는 저 네 대가 B를 못 먹었다는 거야.”</p>
+<blockquote>
+<p>나래: DB 1번 꺼진 거 맞죠? 2번으로 넘어갔어야 하는데 2번도 같은 랙이에요?</p>
+<p>윤재: 2번은 5열. 살아 있어. 근데 1번이 갑자기 죽어서 넘어가는 데 시간 걸리는 중.</p>
+<p>나래: 넘어가도 WAS가 다 죽었으면 결제는 안 돼요.</p>
+</blockquote>
+<p>지후는 랙 앞면을 다시 봤다. 꺼진 네 대의 앞면에는 아무 표시도 없었다. 불이 꺼진 서버는 말이 없었다.</p>
+<p class="dlg">“앞에서는 아무것도 안 보여요.”</p>
+<p class="dlg">“그럼 뒤로 가야지.”</p>
+<div class="scene" aria-hidden="true">◆　◆　◆</div>
+<p>랙 뒷면은 다른 세상이었다.</p>
+<p>케이블이 폭포처럼 쏟아져 있었다. 랜선, 광케이블, 그리고 굵은 검은색 전원선. 랙 양쪽 기둥에는 콘센트가 줄줄이 박힌 기다란 막대가 하나씩 세로로 붙어 있었다.</p>
+<p class="dlg">“저게 PDU<a href="#ep02-fn4" class="footnote-ref" title="전원 분배 장치(Power Distribution Unit). 랙 기둥에 세로로 붙은 기다란 멀티탭. 들어온 전기를 서버 여러 대에 나눠 준다." id="ep02-fnref4" role="doc-noteref"><sup>4</sup></a>. 왼쪽 기둥이 A라인, 오른쪽 기둥이 B라인.”</p>
+<p>윤재가 손전등을 왼쪽, 오른쪽으로 비췄다.</p>
+<p class="dlg">“서버 뒤에 전원 꽂는 구멍이 두 개 있지. 그게 PSU<a href="#ep02-fn5" class="footnote-ref" title="전원 공급 장치(Power Supply Unit). 서버 안에서 전기를 받아 부품에 맞게 바꿔 주는 부품. 중요한 서버는 두 개를 달아 하나가 죽어도 버티게 한다." id="ep02-fnref5" role="doc-noteref"><sup>5</sup></a> 두 개야. 하나는 왼쪽 A에, 하나는 오른쪽 B에 꽂아야 이중화가 되는 거고.”</p>
+<p>지후는 꺼진 서버 하나의 뒷면으로 손전등을 옮겼다. PSU 두 개에서 검은 전원선 두 가닥이 나와 있었다.</p>
+<p>두 가닥 다 왼쪽으로 가고 있었다.</p>
+<p class="dlg">“윤재 선배님.”</p>
+<p>지후는 선을 손가락으로 따라갔다. 케이블 정리대를 지나, 다발 속으로 들어갔다가, 다시 나와서, 왼쪽 기둥의 콘센트 두 개에 나란히 꽂혀 있었다.</p>
+<p class="dlg">“둘 다 A에 꽂혀 있어요.”</p>
+<p>윤재가 손전등을 받아 들었다. 한동안 아무 말도 없었다.</p>
+<p class="dlg">“다른 것도 봐.”</p>
+<p>WAS 1번, 둘 다 A. WAS 2번, 둘 다 A. DB 1번, 둘 다 A.</p>
+<p>WAS 3번만 달랐다. 전원선이 하나뿐이었다. 하나는 A에 꽂혀 있었고, 다른 PSU의 구멍은 비어 있었다.</p>
+<div class="evidence">
+<p><strong>[자료 2-3] 4열 7번 랙 뒷면 전원 배선</strong> (지후가 손전등으로 따라가며 적은 것)</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>서버</th>
+<th>PSU 1</th>
+<th>PSU 2</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>결제 WAS 1</td>
+<td>A</td>
+<td>A</td>
+<td>두 선이 나란히 왼쪽 PDU</td>
+</tr>
+<tr>
+<td>결제 WAS 2</td>
+<td>A</td>
+<td>A</td>
+<td>〃</td>
+</tr>
+<tr>
+<td>결제 WAS 3</td>
+<td>A</td>
+<td><strong>(빈칸)</strong></td>
+<td>PSU 2 전원선 없음</td>
+</tr>
+<tr>
+<td>결제 DB 1</td>
+<td>A</td>
+<td>A</td>
+<td>〃</td>
+</tr>
+<tr>
+<td>같은 랙 다른 서버 6대</td>
+<td>A</td>
+<td>B</td>
+<td>정상</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<figure>
+<img loading="lazy" src="img/ep02_rack_power.png" alt="[자료 2-4] 4열 7번 랙 뒷면. 정상 서버는 A·B 두 PDU에 하나씩, 결제 서버 네 대는 전원이 모두 왼쪽(A)으로 향한다." />
+<figcaption aria-hidden="true">[자료 2-4] 4열 7번 랙 뒷면. 정상 서버는 A·B 두 PDU에 하나씩, 결제 서버 네 대는 전원이 모두 왼쪽(A)으로 향한다.</figcaption>
+</figure>
+<p class="dlg">“그러니까 이 네 대는….”</p>
+<p class="dlg">“처음부터 이중화가 아니었던 거야.”<br />
+윤재가 말을 받았다.</p>
+<p class="dlg">“A가 살아 있는 동안엔 아무도 몰라. 둘 다 불이 들어오니까. A를 내리는 순간에야 알 수 있는 거지.”</p>
+<div class="pause">
+<p><strong>잠깐! 여기서 책을 덮고 함께 추리해 보세요</strong></p>
+<ol type="1">
+<li>[자료 2-3]에서 WAS 3번과 나머지 세 대는 같은 원인일까, 다른 원인일까?</li>
+<li>서버에는 전원 상태를 감시하는 기능이 있다. 이 네 대 중 미리 경고를 낼 수 있었던 서버는 어느 것일까?</li>
+<li>지금 당장 결제를 살리려면 무엇부터 해야 할까? A라인을 다시 올리는 것과, 선을 옮겨 꽂는 것 중 무엇이 빠를까?</li>
+</ol>
+</div>
+<div class="scene" aria-hidden="true">◆　◆　◆</div>
+<p>복구는 생각보다 단순했다. 그리고 생각보다 조심스러웠다.</p>
+<p class="dlg">“전원선 하나씩 오른쪽 B로 옮긴다. WAS부터.”</p>
+<p>윤재는 장갑을 끼고, 서버 한 대에서 전원선 한 가닥을 뽑아 오른쪽 PDU에 꽂았다. 서버 앞면에 주황 불이 들어왔다가, 전원 버튼을 누르자 초록으로 바뀌었다.</p>
+<p class="dlg">“WAS 1 전원 들어감. 부팅 중.”</p>
+<p>지후는 시각을 적었다. <em>02:19 WAS 1 B라인 재연결, 부팅.</em></p>
+<p>WAS 2, WAS 3이 차례로 따라갔다. WAS 3은 빈 구멍에 새 전원선을 꽂았다.</p>
+<p>DB 1번 앞에서 윤재가 잠깐 멈췄다.</p>
+<p class="dlg">“DB는 갑자기 꺼졌으니까 켤 때 조심해야 해. 디스크에 쓰던 게 반쯤 걸쳐 있을 수 있어.”</p>
+<blockquote>
+<p>윤재: DB 1 부팅합니다. 파일시스템 점검 먼저 돌고, DB는 나래 씨가 로그 보고 올려 줘.</p>
+<p>나래: 네. 2번으로 넘어간 건 이제 정상이에요. 1번은 복구 로그 확인하고 다시 붙일게요.</p>
+</blockquote>
+<p>부팅 화면에 디스크 검사 메시지가 줄줄이 지나갔다. 윤재는 화면을 휴대폰으로 찍어 채널에 올렸다.</p>
+<pre><code>$ sudo fsck -y /dev/sda1
+/dev/sda1: recovering journal
+/dev/sda1: clean, 184022/6553600 files, 9817123/26214400 blocks</code></pre>
+<p class="dlg">“저널 복구<a href="#ep02-fn6" class="footnote-ref" title="파일시스템이 쓰던 작업을 미리 일지(저널)에 적어 두는 방식. 갑자기 꺼져도 일지를 보고 덜 끝난 작업을 정리할 수 있다." id="ep02-fnref6" role="doc-noteref"><sup>6</sup></a>하고 깨끗하대. 다행이다.”</p>
+<p>2시 31분. 결제 성공 그래프가 다시 올라왔다. 2시 33분에는 평소 수준으로 돌아왔다.</p>
+<blockquote>
+<p>서진: 결제 정상 확인. 약 21분. 실패 건은 CS팀에 아침에 전달할게요. 윤재 씨, A라인 점검은 계속해도 돼요?</p>
+<p>윤재: 네 대는 이제 B에 하나씩 꽂혀 있어요. A 점검 마저 하고, A 올린 뒤에 나머지 선을 A로 돌려 꽂겠습니다.</p>
+</blockquote>
+<div class="scene" aria-hidden="true">◆　◆　◆</div>
+<p>A라인 점검이 끝난 건 새벽 세 시가 넘어서였다. 윤재와 지후는 전산실 앞 휴게 공간에서 자판기 커피를 마셨다.</p>
+<p class="dlg">“근데 이상해요.”<br />
+지후가 말했다.</p>
+<p class="dlg">“서버가 자기 전원 상태를 감시한다고 하셨잖아요. 그럼 미리 알 수 있지 않았어요?”</p>
+<p>윤재가 노트북을 열었다. 서버마다 붙어 있는 원격 관리 보드<a href="#ep02-fn7" class="footnote-ref" title="서버 본체와 별도로 붙어 있는 작은 관리용 컴퓨터. 서버가 꺼져 있어도 전원·온도·팬 상태를 기록하고 원격으로 켜고 끌 수 있다. 제조사마다 부르는 이름이 다르다." id="ep02-fnref7" role="doc-noteref"><sup>7</sup></a>의 이벤트 기록이었다.</p>
+<div class="evidence">
+<p><strong>[자료 2-5] 원격 관리 보드 이벤트 기록</strong> (결제 서버 4대, 최근 90일 중 전원 관련)</p>
+<div class="tbl"><table>
+
+<thead>
+<tr>
+<th>서버</th>
+<th>처음 기록</th>
+<th>이벤트</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>결제 WAS 3</td>
+<td>6주 전 화요일 15:42</td>
+<td>Power supply redundancy is lost.</td>
+<td><strong>경고 지속 중</strong></td>
+</tr>
+<tr>
+<td>결제 WAS 3</td>
+<td>6주 전 화요일 15:42</td>
+<td>PSU 2 input lost</td>
+<td>경고 지속 중</td>
+</tr>
+<tr>
+<td>결제 WAS 1</td>
+<td>—</td>
+<td>(전원 경고 없음)</td>
+<td>정상으로 보임</td>
+</tr>
+<tr>
+<td>결제 WAS 2</td>
+<td>—</td>
+<td>(전원 경고 없음)</td>
+<td>정상으로 보임</td>
+</tr>
+<tr>
+<td>결제 DB 1</td>
+<td>—</td>
+<td>(전원 경고 없음)</td>
+<td>정상으로 보임</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p class="dlg">“WAS 3번은 6주 동안 소리를 지르고 있었네요.”</p>
+<p class="dlg">“응. 근데 아무도 이 화면을 안 봐. 우리 모니터링은 CPU, 메모리, 앱 에러만 보거든. 하드웨어 센서는 따로 들어가 봐야 보여.”</p>
+<p class="dlg">“6주 전 화요일 오후 3시 42분이면….”</p>
+<p>지후는 수첩을 거슬러 넘겼다. 입사 첫 주에 받은 작업 일정표가 끼워져 있었다.</p>
+<p class="dlg">“이날 4열에 결제 서버 증설 작업이 있었어요. 랜선 정리하면서 전원선을 하나 뽑았다가 안 꽂은 거 아닐까요.”</p>
+<p>윤재가 고개를 끄덕였다.</p>
+<p class="dlg">“그럴 거야. 그럼 나머지 세 대는 왜 경고가 없었을까.”</p>
+<p>지후는 한참 생각했다. 그러다 랙 뒷면의 장면이 떠올랐다.</p>
+<p class="dlg">“둘 다 전원이 들어오고 있었으니까요. 같은 A에서요. 서버 입장에서는 PSU 두 개가 다 멀쩡한 거예요.”</p>
+<p class="dlg">“그거야.”</p>
+<p>윤재는 컵을 내려놓았다.</p>
+<p class="dlg">“관리 보드는 ‘전원 하나가 빠졌다’는 알아. 근데 ‘두 전원이 같은 곳에서 온다’는 몰라. 그건 기계가 아니라 사람이 봐야 하는 거야. 뒤로 돌아가서.”</p>
+<p class="dlg">“그래서 선배님이 아까 손전등으로 랙을 하나씩 보신 거예요?”</p>
+<p>윤재는 대답 대신 손전등을 들어 보였다. 손잡이의 고무가 닳아 반들반들했다.</p>
+<p class="dlg">“기계는 거짓말 안 해. 사람이 안 읽을 뿐이지. 근데 기계가 모르는 것도 있어. 그건 가서 봐야 돼.”</p>
+<div class="scene" aria-hidden="true">◆　◆　◆</div>
+<p>이틀 뒤 회고에서 서진은 한 가지를 물었다.</p>
+<p class="dlg">“두 선을 같은 쪽에 꽂게 만든 건 뭐였죠?”</p>
+<p>답은 금방 나왔다. 전원선이 전부 같은 검은색이었다. 케이블 정리대가 왼쪽에만 있어서, 선을 정리하다 보면 자연스럽게 왼쪽으로 모였다. 작업 체크리스트에는 ‘전원 연결 확인’ 한 줄뿐이었다. 연결은 되어 있었다. 둘 다.</p>
+<p>회고가 끝나고, 윤재는 전산실 비품 주문서에 빨간 전원선과 파란 전원선을 한 상자씩 적었다.</p>
+<p class="dlg">“A는 빨강, B는 파랑. 뒤에서 보면 한눈에 보이게.”</p>
+<p>지후는 수첩의 ‘등대 프로젝트’ 목록에 두 줄을 더 적었다.</p>
+<p><em>4. 서버 하드웨어 센서(전원·팬·디스크) 경고를 등대로.</em></p>
+<p><em>5. 센서가 모르는 것은 사람이 본다. 점검 전, 뒷면 사진.</em></p>
+<p>그 주 금요일, 네 번째 모니터에 작은 패널이 하나 더 생겼다. 서버마다 전원 이중화 상태가 점 하나로 표시되는 화면이었다. 이백여 개의 점이 전부 초록색이었다.</p>
+<p>지후는 그 초록이 이제는 조금 의심스러웠다. 다음 주에는 랙 뒷면을 한 열씩 돌며 사진을 찍기로 했다.</p>
+<div class="casefile">
+<p><strong>사건 파일 #002 — UPS 점검 중 결제 서버 4대 동시 정지</strong></p>
+<p><strong>이번 화의 고리</strong> 감지는 빨랐다(결제 그래프). 분류도 빨랐다(같은 랙 네 대). 어려웠던 건 회고였다. '이중화되어 있다'는 믿음을 아무도 확인한 적이 없었다.</p>
+<p><strong>영향</strong> 02:10~02:31(약 21분). 결제 전면 실패, 실패 시도 약 4,600건(분당 200여 건). 주문 조회·상품 화면은 정상.</p>
+<div class="tbl"><table>
+
+<thead>
+<tr>
+<th>시각</th>
+<th>일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6주 전 15:42</td>
+<td>결제 서버 증설 작업 중 WAS 3 PSU 2 전원선 분리, 미복구. 관리 보드 경고 시작(아무도 안 봄)</td>
+</tr>
+<tr>
+<td>02:10</td>
+<td>A라인 UPS 점검 차단 → 결제 WAS 1·2·3, DB 1 동시 정지</td>
+</tr>
+<tr>
+<td>02:11</td>
+<td>원격 대기 중 팀장이 결제 0 확인, 현장 통보</td>
+</tr>
+<tr>
+<td>02:13</td>
+<td>B라인 UPS 정상 확인, 꺼진 서버는 4열 7번 랙 네 대뿐으로 범위 축소</td>
+</tr>
+<tr>
+<td>02:16</td>
+<td>랙 뒷면에서 전원선이 모두 A PDU에 꽂힌 것 확인(지후)</td>
+</tr>
+<tr>
+<td>02:19~02:24</td>
+<td>전원선 하나씩 B PDU로 이동, 순차 부팅</td>
+</tr>
+<tr>
+<td>02:27</td>
+<td>DB 1 파일시스템 저널 복구, DB 복구 로그 확인</td>
+</tr>
+<tr>
+<td>02:31</td>
+<td>결제 정상화</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>근본 원인</strong> 결제 서버 3대는 PSU 두 개가 모두 같은 A라인 PDU에 연결되어 있어 처음부터 전원 이중화가 아니었다. 1대는 PSU 하나의 전원선이 빠져 있었다.</p>
+<p><strong>놓친 신호</strong> WAS 3의 'Power supply redundancy is lost' 경고가 6주간 지속됐지만 하드웨어 센서는 중앙 모니터링에 연결되어 있지 않았다. 나머지 3대는 센서로는 알 수 없는 문제(같은 PDU)였고, 작업 체크리스트에 'A·B 분리 확인' 항목이 없었다.</p>
+<div class="tbl"><table>
+
+<thead>
+<tr>
+<th>재발 방지</th>
+<th>담당</th>
+<th>기한</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>전 랙 뒷면 전원 배선 전수 점검(A·B 분리 확인, 사진 기록)</td>
+<td>윤재·지후</td>
+<td>2주</td>
+</tr>
+<tr>
+<td>전원선 색 구분: A라인 빨강, B라인 파랑</td>
+<td>윤재</td>
+<td>1개월</td>
+</tr>
+<tr>
+<td>관리 보드의 전원·팬·디스크 경고를 중앙 모니터링 알람과 ‘등대’로 연동</td>
+<td>지후</td>
+<td>2주</td>
+</tr>
+<tr>
+<td>전원 작업 승인 조건에 '대상 랙 이중화 상태 화면 + 뒷면 사진' 첨부 추가</td>
+<td>서진</td>
+<td>1주</td>
+</tr>
+<tr>
+<td>서버 증설·이전 작업 체크리스트에 'PSU별 A·B 연결 확인' 항목 추가</td>
+<td>윤재</td>
+<td>1주</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<div class="fieldnote">
+<p><strong>현장 노트 — '이중화'를 믿기 전에 확인할 것</strong></p>
+<div class="tbl"><table>
+
+<thead>
+<tr>
+<th>확인할 것</th>
+<th>방법</th>
+<th>왜</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PSU 두 개가 서로 다른 PDU·회로에 연결됐는가</td>
+<td>랙 뒷면에서 전원선을 끝까지 따라간다</td>
+<td>서버 센서는 같은 PDU 여부를 모른다</td>
+</tr>
+<tr>
+<td>PSU 이중화 경고가 켜져 있지 않은가</td>
+<td>서버 관리 보드 이벤트, 중앙 알람</td>
+<td>전원 하나가 빠지면 경고는 뜬다. 문제는 아무도 안 보는 것</td>
+</tr>
+<tr>
+<td>같은 서비스의 서버들이 한 랙에 몰려 있지 않은가</td>
+<td>자산 대장의 랙 위치</td>
+<td>랙 하나가 꺼지면 서비스 전체가 꺼진다</td>
+</tr>
+<tr>
+<td>DB 이중화 상대가 다른 랙·다른 전원에 있는가</td>
+<td>구성도와 실제 위치 대조</td>
+<td>둘이 같은 곳에 있으면 같이 꺼진다</td>
+</tr>
+<tr>
+<td>전원 작업 전 정상 상태를 기록했는가</td>
+<td>관리 보드 화면 캡처, 뒷면 사진</td>
+<td>작업 뒤 비교할 기준이 생긴다</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>긴급 조치 순서</strong> ① 꺼진 서버의 공통점(랙·전원·스위치)을 찾아 범위를 좁힌다. ② 살아 있는 전원 라인으로 전원선을 옮겨 하나씩 켠다. 한꺼번에 켜면 순간 전류가 몰린다. ③ 갑자기 꺼진 DB·파일 서버는 파일시스템과 DB 복구 로그를 확인한 뒤 서비스에 붙인다. ④ 작업한 전원선은 사진으로 남기고, 원래 라인으로 돌려 꽂을 계획을 세운다.</p>
+<p><strong>실무 체크리스트</strong></p>
+<ul class="task-list">
+<li><label><span class="cb">☐</span> 모든 서버의 PSU가 A·B 서로 다른 PDU에 하나씩 연결되어 있는가(사진으로 확인했는가)</label></li>
+<li><label><span class="cb">☐</span> 전원선 색이나 라벨로 A·B가 한눈에 구분되는가</label></li>
+<li><label><span class="cb">☐</span> 서버 관리 보드의 전원·팬·온도·디스크 경고가 중앙 알람으로 들어오는가</label></li>
+<li><label><span class="cb">☐</span> 같은 서비스의 이중화 짝이 서로 다른 랙·다른 전원에 있는가</label></li>
+<li><label><span class="cb">☐</span> 전원 점검 작업 승인 때 대상 랙의 이중화 상태를 확인하는 절차가 있는가</label></li>
+<li><label><span class="cb">☐</span> 증설·이전·케이블 정리 작업 뒤 전원 이중화를 다시 확인하는가</label></li>
+<li><label><span class="cb">☐</span> 전원 점검 중 서비스 영향이 생기면 누가 어떤 기준으로 원복을 결정하는지 정해져 있는가</label></li>
+</ul>
+</div>
+
+<aside class="notes"><div class="notes-h">각주</div>
+
+<ol>
+<li id="ep02-fn1"><p>인터넷 데이터 센터(Internet Data Center). 회사의 서버를 모아 두는 외부 전산 시설. 전기·냉방·보안이 갖춰진 건물에 서버를 맡겨 운영한다.<a href="#ep02-fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="ep02-fn2"><p>무정전 전원 장치(Uninterruptible Power Supply). 정전이 나도 배터리로 잠시 전기를 대 주어, 서버가 갑자기 꺼지지 않게 한다.<a href="#ep02-fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="ep02-fn3"><p>웹 애플리케이션 서버(Web Application Server). 쇼핑몰의 결제·주문 같은 실제 업무 프로그램이 돌아가는 서버.<a href="#ep02-fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="ep02-fn4"><p>전원 분배 장치(Power Distribution Unit). 랙 기둥에 세로로 붙은 기다란 멀티탭. 들어온 전기를 서버 여러 대에 나눠 준다.<a href="#ep02-fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="ep02-fn5"><p>전원 공급 장치(Power Supply Unit). 서버 안에서 전기를 받아 부품에 맞게 바꿔 주는 부품. 중요한 서버는 두 개를 달아 하나가 죽어도 버티게 한다.<a href="#ep02-fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="ep02-fn6"><p>파일시스템이 쓰던 작업을 미리 일지(저널)에 적어 두는 방식. 갑자기 꺼져도 일지를 보고 덜 끝난 작업을 정리할 수 있다.<a href="#ep02-fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="ep02-fn7"><p>서버 본체와 별도로 붙어 있는 작은 관리용 컴퓨터. 서버가 꺼져 있어도 전원·온도·팬 상태를 기록하고 원격으로 켜고 끌 수 있다. 제조사마다 부르는 이름이 다르다.<a href="#ep02-fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</aside></article>
+<nav class="pn"><a class="prev" href="ep01.html"><small>이전</small>1화. 전화까지 끊긴 월요일</a><a class="next" href="ep03.html"><small>다음</small>3화. 자정의 자물쇠</a></nav></main>
+<footer class="foot"><div>IT 장애 해결 소설 · PROJECT LIGHTHOUSE 1 · 알람이 울리면 · 지은이 댕동유니버스</div><div class="cp"><p>이 책의 저작권은 지은이에게 있습니다. 일부 화는 웹에서 자유롭게 읽을 수 있지만, 지은이의 동의 없이 내용의 전부 또는 일부를 복제·배포하거나 2차적 저작물로 재편집할 수 없습니다.</p></div><div><a href="/">댕동 허브</a> · <a href="/privacy.html">개인정보처리방침</a></div></footer><script src="/books/lighthouse-1/read.js"></script></body></html>
