@@ -130,6 +130,45 @@ if (!pagesOnly) {
 }
 
 // ------------------------------------------------------------------ pages
+/** the build each page was published from: the feedback form sends it, so a report maps to a version */
+const BUILDS = existsSync(join(OUT, 'builds.json')) ? JSON.parse(readFileSync(join(OUT, 'builds.json'), 'utf8')) : {};
+
+/** player feedback under every game: games/feedback.js posts it to the game_feedback table (tools/feedback_table.sql) */
+const KINDS = [['bug', '버그'], ['balance', '난이도·밸런스'], ['idea', '아이디어'], ['praise', '칭찬'], ['other', '기타']];
+const feedback = (g) => `<section class="section feedback-wrap">
+  <div class="wrap">
+    <form class="feedback" id="feedback" data-slug="${g.slug}" data-build="${esc(BUILDS[g.slug]?.head ?? '')}" novalidate>
+      <div class="fb-head">
+        <h2>피드백 보내기</h2>
+        <p>버그, 너무 어렵거나 쉬운 부분, 있었으면 하는 기능을 알려 주세요. 하나하나 읽고 다음 업데이트에 반영합니다.</p>
+      </div>
+      <div class="fb-kinds" role="radiogroup" aria-label="종류">
+        ${KINDS.map(([v, t], i) => `<label class="fb-kind"><input type="radio" name="kind" value="${v}"${i === 0 ? ' checked' : ''}><span>${t}</span></label>`).join('\n        ')}
+      </div>
+      <div class="fb-rating" role="radiogroup" aria-label="별점 (선택)">
+        <span class="fb-label">별점 <em>(선택)</em></span>
+        ${[1, 2, 3, 4, 5].map((n) => `<label class="fb-star"><input type="radio" name="rating" value="${n}"><span aria-hidden="true">★</span><b class="sr">${n}점</b></label>`).join('')}
+      </div>
+      <label class="fb-field">
+        <span class="fb-label">내용</span>
+        <textarea name="message" rows="4" maxlength="1000" required placeholder="예) 3번째 땅에서 부메랑이 화면 밖으로 사라져요 / 공방 업그레이드가 너무 비싸요"></textarea>
+        <span class="fb-count"><b id="fbCount">0</b> / 1000</span>
+      </label>
+      <div class="fb-row">
+        <label class="fb-field fb-nick">
+          <span class="fb-label">닉네임 <em>(선택)</em></span>
+          <input name="nickname" maxlength="24" autocomplete="nickname" placeholder="익명">
+        </label>
+        <label class="fb-hp" aria-hidden="true">웹사이트<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="fb-send" type="submit">보내기</button>
+      </div>
+      <p class="fb-note">이메일·전화번호 같은 개인정보는 적지 마세요. 보낸 내용은 게임 개선에만 쓰이며, 기기 종류(PC/모바일)와 게임 버전이 함께 저장됩니다.</p>
+      <p class="fb-status" id="fbStatus" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+`;
+
 const HEAD = (title, desc, canonical, og) => `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -304,7 +343,7 @@ ${HEADER}
     </aside>
   </div>
 </section>
-<section class="arcade-grid-wrap more">
+${feedback(g)}<section class="arcade-grid-wrap more">
   <div class="wrap">
     <h2 class="more-title">다른 게임</h2>
     <div class="tiles small">
@@ -344,6 +383,7 @@ document.getElementById('fs').addEventListener('click', goFull);
 // keys like Space must reach the game, not scroll this page
 window.addEventListener('keydown', (e) => { if (stage.classList.contains('live') && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && document.activeElement === document.body) e.preventDefault(); });
 </script>
+<script src="/games/feedback.js" defer></script>
 ${HOVER_JS}
 </body>
 </html>
