@@ -176,6 +176,9 @@
     .hr-pips i { height: 1em; border-radius: 0.5em; border: 0.14em solid #8f6a45; } .hr-prev { font-size: 1.8em; font-weight: 500; color: #24506b; text-align: left; }
     .hr-buy { font-size: 2.1em; font-weight: 700; }
     /* boomerang shop */
+    .hr-boomgrid.hr-padgrid { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); } /* E7 ①⑤ Launch Pad */
+    .hr-padsub { margin: 0; font-size: 1.9em; font-weight: 700; color: #7a4a26; text-align: center; }
+    .hr-ws-pad { font-size: 2em; height: 2.1em; padding: 0 0.9em; }
     .hr-boomgrid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.7em 1em; flex: 1; min-height: 0; }
     .hr-bcard { align-items: center; text-align: center; gap: 0.1em; padding: 0.3em 0.5em 0.5em; min-height: 0; min-width: 0; }
     .hr-bcard.on { border-color: #ee8a1c; background: linear-gradient(#fffbe8, #ffe9a6); box-shadow: 0 0 0 0.25em #ffd23f; }
@@ -227,7 +230,7 @@
     @keyframes btspin { to { transform: rotate(360deg); } }
     @keyframes btbob { to { transform: translateY(-5%); } }
   </style>
-  <script type="module" crossorigin src="./assets/index-C1sOZ8FT.js"></script>
+  <script type="module" crossorigin src="./assets/index-XL0Z-y-Q.js"></script>
 </head>
 <body>
   <div id="boot" role="progressbar" aria-label="Loading">
@@ -236,6 +239,6 @@
     <div class="bt-bar"><div class="bt-track"><div class="bt-fill bt-move"><i></i></div></div><div class="bt-tip bt-move"><img alt="" src="data:image/webp;base64,UklGRj4EAABXRUJQVlA4WAoAAAAQAAAARwAAOAAAQUxQSHIBAAARf6AgbQMWzsFfRARU+qYSyTbkCgBs2tHEVmfbtp3Sdr7ASemktd0bPSprtzQr27v3ntWdO3O+IKL/DNw2UuTlY1j4A2Bh8Pmbv+E6qKzc1xBIwTMGoqYFEh6uxxnqsI+amf8lrlShEw4KDTAdr1VBDMvGWseCEXo19gXHtsH/FBaR+j+V563jf74JIWFTn8qMzv8VLWcKy6j233nn5nb29My+oe3W7Q0O2WUj8/P39KIF0ELJHZwNUMOkgnlUQ47N+OczJcd+FZNOBs/Q/0e3g17YgCxTlbEDvmKs6G5j3OmaMI109gpilQ4+YScyPJHilmSHDB+lHPKFeyHdgZrB8ANhy6AgLBn/V0WY0Hmi/ZYuEu3/dJlSrtWHcGM4QpgxPEWPlDCORoHhp4RRBJ4qNmIlDLUbAxlnpoOMnm0GEs48NOD4pREOwO9tb405ipB+xDGmPZplTbsoymDG04qV3G7yyJgJvvzlBFyZL68TQQMAVlA4IKYCAADwDwCdASpIADkAPsFSoUwnpKMiLnVboPAYCWwAg85BVDLNwMZAjrGeorbSeY7zovR5vOHoQdLlXi33tBV64hMuoMDlyCzYRJGH2pYGuCXoOGEOA3VBLdEGYvCR3RLUTdUyfYzUHaU76OWiWVBcAEKW0Ra/36xpP7BnSXD6tCJNYRFanr24PLgAAP4UqbMpU7tfBfAbXVnqkfjuQaUqIzFr9LQb6xH/92qBoASq2nmcaP3D063/ysg/MDITT1t3rdWDNWrWjxou+B74tUc4OadglgHzIyhbT1fJcZixrtUKtdEaxVKxgnI2oAAZY9YCJZbcQ48bBjJG0xmhTGOFALIKERYwjmWo3LTG6rV7BX1nfv+xFtEedL4PhGeqmyblwxHKkYshHf5ebIS1Bu0WbyYgewEJPEytcQB2x0aBgJAhuqZNa8RCJAmiptMFMR9fRiQAMyPzZzB/wAHIopqFIMiUKQ3Z7c4VJ3Qp63b46Xzz9qTUuZU9pwE+FHZ67LN1UceDsqg0dtEbNz6khpYayqhAW0YqYidJNamO+Ivk5sVGKZi15sSQCunaCc2X+Aozw+EQTw1Pxq395hmENn8voutprkH5nCihtH/TcSD7J6AiwAyCMbJHeqcqhXv6dp1dZlyNxhRTlGdJnSMCAu/8cLzKYOh0IR4/0RAkx+X2RfbyjRyWT4AZ5ovfnJErX1fLA2MY2q84HhTka4Qi1yDvcg4IK7lUHkzQb4L+BQsf0TZKOduavnHUizUWcz/9bhBT2pHnv24ENJwHUH/DEgTRREP+HylpLbrkfsxP6gfWTUvUZQjLV+lCyPwH9vt7v+TyuU73uJP7dCt3iiiI3nsLevGHRaZSr1BghPMUj13kwurfIuP0Dq+f9SeE3xAMa/cIlHtJ4M4AAAA=" /></div></div>
   </div>
   <canvas id="stage" width="1280" height="720"></canvas>
-  <div id="ui"></div>
+  <div id="ui"></div>
 </body>
 </html>
