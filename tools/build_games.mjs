@@ -266,7 +266,11 @@ ${HEADER}
 <main>
 <section class="arcade-hero">
   <div class="wrap">
-    <h1>게임</h1>
+    <div class="hero-top">
+      <h1>게임</h1>
+      <a class="bar-btn fb-link" href="/games/feedback.html" title="플레이어 피드백 (관리자)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>피드백 관리</span></a>
+    </div>
     <p>직접 만든 웹 게임 ${GAMES.length}종. 아이콘을 누르면 바로 시작합니다. 회원가입도 설치도 없습니다.</p>
     <div class="chips" role="toolbar" aria-label="장르">
       <button class="chip on" data-tag="">전체 <span>${GAMES.length}</span></button>

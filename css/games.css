@@ -29,6 +29,9 @@ body.arcade {
 .arcade-hero { padding: 34px 0 6px; }
 .arcade-hero h1 { font-size: clamp(30px, 4vw, 44px); color: #fff; font-weight: 900; letter-spacing: -.04em; }
 .arcade-hero p { margin-top: 6px; color: var(--sub); font-size: 15px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fb-link { text-decoration: none; }
+.hero-top .fb-link span { display: inline; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .chip {
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
