@@ -11,11 +11,18 @@
   #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #14101f; color: #ffe9b0; font: 900 28px system-ui, sans-serif; letter-spacing: 2px; }
   #load .bar { width: min(260px, 60vw); height: 14px; border: 3px solid #000; border-radius: 9px; background: #2b2440; overflow: hidden; box-shadow: 0 0 0 2px #6b5a9a; }
   #load .fill { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #ff8a3d, #ffd23f); }
+  #nick { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b0712cc; }
+  #nick[hidden] { display: none; }
+  #nick form { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(300px, 92vw); padding: 12px; border: 3px solid #000; border-radius: 14px; background: #3a2c58; font: 700 16px system-ui, sans-serif; }
+  #nick input { flex: 1 1 100%; min-width: 0; padding: 8px 10px; border: 3px solid #000; border-radius: 9px; font: inherit; }
+  #nick button { flex: 1; padding: 8px; border: 3px solid #000; border-radius: 9px; background: #d0662c; color: #fff; font: inherit; }
+  #nick button[type=button] { background: #6a58a0; }
 </style>
-  <script type="module" crossorigin src="./assets/index-B6EOzn92.js"></script>
+  <script type="module" crossorigin src="./assets/index-Df4MIivn.js"></script>
 </head>
 <body>
 <canvas id="game" aria-label="Ball Forge"></canvas>
 <div id="load"><div>BALL FORGE</div><div class="bar"><div class="fill" id="fill"></div></div></div>
+<div id="nick" hidden><form autocomplete="off"><input id="nick-input" maxlength="16" aria-label="닉네임" placeholder="닉네임 (2~16자)"><button type="submit">저장</button><button type="button" id="nick-cancel">취소</button></form></div>
 </body>
 </html>
