@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플레이어 피드백 — 게임 | 댕동 허브</title>
+<meta name="description" content="댕동 허브 게임에 플레이어들이 남긴 피드백을 한곳에서 모아 봅니다.">
+<link rel="canonical" href="https://mhsssshin.github.io/games/feedback.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/hub.css">
+<link rel="stylesheet" href="/css/games.css">
+<meta name="google-adsense-account" content="ca-pub-5359505259767029">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5359505259767029" crossorigin="anonymous"></script>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-D57QW48TQX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-D57QW48TQX');
+</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="플레이어 피드백 — 게임 | 댕동 허브">
+<meta property="og:description" content="댕동 허브 게임에 플레이어들이 남긴 피드백을 한곳에서 모아 봅니다.">
+<meta property="og:url" content="https://mhsssshin.github.io/games/feedback.html">
+<meta property="og:site_name" content="댕동 허브">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="noindex">
+</head>
+<body class="arcade">
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="/"><span class="logo-mark">댕</span>댕동 허브</a>
+    <nav class="nav" aria-label="프로젝트 바로가기">
+      <a href="/#tools">웹툴</a>
+      <a href="/games/">게임</a>
+      <a href="/games/feedback.html" class="on" aria-current="page">피드백</a>
+      <a href="/#edu">교육</a>
+      <a href="/about.html">소개</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="arcade-hero">
+  <div class="wrap">
+    <h1>플레이어 피드백</h1>
+    <p>게임 페이지 아래 <b>피드백 보내기</b>로 들어온 의견을 최신순으로 모았습니다.</p>
+  </div>
+</section>
+<section class="section fbl-wrap">
+  <div class="wrap">
+    <div class="fbl-tools">
+      <label class="fbl-select"><span class="sr">게임</span>
+        <select id="fblGame">
+          <option value="">전체 게임</option>
+          <option value="inkwarden">잉크워든</option>
+          <option value="marbleworks">마블웍스</option>
+          <option value="haulerang">하울러랑</option>
+          <option value="bistro-empire">비스트로 엠파이어</option>
+          <option value="echo-heist">에코 하이스트</option>
+          <option value="chroma-frontier">크로마 프론티어 디펜스</option>
+          <option value="chroma-frontier-unity">크로마 프론티어</option>
+          <option value="aegis-core">이지스 코어</option>
+          <option value="orbital-tether">오비탈 테더</option>
+        </select>
+      </label>
+      <div class="chips" id="fblKinds" role="toolbar" aria-label="종류">
+        <button class="chip on" data-kind="">전체</button>
+        <button class="chip" data-kind="bug">버그</button>
+        <button class="chip" data-kind="balance">난이도·밸런스</button>
+        <button class="chip" data-kind="idea">아이디어</button>
+        <button class="chip" data-kind="praise">칭찬</button>
+        <button class="chip" data-kind="other">기타</button>
+      </div>
+      <button class="bar-btn fbl-refresh" id="fblRefresh" title="새로고침">새로고침</button>
+    </div>
+    <p class="fbl-summary" id="fblSummary" role="status" aria-live="polite">불러오는 중…</p>
+    <div class="fbl-table" role="table" aria-label="피드백 목록">
+      <div class="fbl-row fbl-th" role="row"><span role="columnheader">게임</span><span role="columnheader">피드백 내용</span></div>
+      <div id="fblList" role="rowgroup"></div>
+    </div>
+    <button class="bar-btn fbl-more" id="fblMore" hidden>더 보기</button>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="logo" href="/"><span class="logo-mark">댕</span>댕동 허브</a>
+        <p>직접 만들고 운영하는 웹 프로젝트 허브. 계산기·게임·교육 앱을 한곳에 모았습니다.</p>
+      </div>
+      <nav class="footer-links" aria-label="바닥글 링크">
+        <a href="/webtool/">댕동 계산기</a>
+        <a href="/games/">게임</a>
+        <a href="/RR_Math/">로롱수학</a>
+        <a href="/about.html">소개</a>
+        <a href="/privacy.html">개인정보처리방침</a>
+        <a href="/contact.html">문의</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <p>댕동 허브(Dangdong Hub) · 운영: MH · 문의: mhsssshin@gmail.com</p>
+      <p>© 2026 Dangdong Hub.</p>
+    </div>
+  </div>
+</footer>
+<script id="fblGames" type="application/json">{"inkwarden":{"ko":"잉크워든","page":"/games/inkwarden.html","icon":"/games/media/inkwarden.webp"},"marbleworks":{"ko":"마블웍스","page":"/games/marbleworks.html","icon":"/games/media/marbleworks.webp"},"haulerang":{"ko":"하울러랑","page":"/games/haulerang.html","icon":"/games/media/haulerang.webp"},"bistro-empire":{"ko":"비스트로 엠파이어","page":"/games/bistro-empire.html","icon":"/games/media/bistro-empire.webp"},"echo-heist":{"ko":"에코 하이스트","page":"/games/echo-heist.html","icon":"/games/media/echo-heist.webp"},"chroma-frontier":{"ko":"크로마 프론티어 디펜스","page":"/games/chroma-frontier.html","icon":"/games/media/chroma-frontier.webp"},"chroma-frontier-unity":{"ko":"크로마 프론티어","page":"/games/chroma-frontier-unity.html","icon":"/games/media/chroma-frontier-unity.webp"},"aegis-core":{"ko":"이지스 코어","page":"/games/aegis-core.html","icon":"/games/media/aegis-core.webp"},"orbital-tether":{"ko":"오비탈 테더","page":"/games/orbital-tether.html","icon":"/games/media/orbital-tether.webp"}}</script>
+<script id="fblKindNames" type="application/json">{"bug":"버그","balance":"난이도·밸런스","idea":"아이디어","praise":"칭찬","other":"기타"}</script>
+<script src="/games/feedback-list.js" defer></script>
+</body>
+</html>

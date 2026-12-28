@@ -164,6 +164,7 @@ const feedback = (g) => `<section class="section feedback-wrap">
       </div>
       <p class="fb-note">이메일·전화번호 같은 개인정보는 적지 마세요. 보낸 내용은 게임 개선에만 쓰이며, 기기 종류(PC/모바일)와 게임 버전이 함께 저장됩니다.</p>
       <p class="fb-status" id="fbStatus" role="status" aria-live="polite"></p>
+      <p class="fb-all"><a href="/games/feedback.html">모든 피드백 보기 →</a></p>
     </form>
   </div>
 </section>
@@ -198,17 +199,20 @@ const HEAD = (title, desc, canonical, og) => `<!DOCTYPE html>
 ${og ? `<meta property="og:image" content="https://mhsssshin.github.io${og}">\n<meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 </head>`;
 
-const HEADER = `<header class="site-header">
+/** the games pages' header; the feedback list gets its own menu item next to 게임 */
+const header = (active = 'games') => `<header class="site-header">
   <div class="wrap header-inner">
     <a class="logo" href="/"><span class="logo-mark">댕</span>댕동 허브</a>
     <nav class="nav" aria-label="프로젝트 바로가기">
       <a href="/#tools">웹툴</a>
-      <a href="/games/" class="on" aria-current="page">게임</a>
+      <a href="/games/"${active === 'games' ? ' class="on" aria-current="page"' : ''}>게임</a>
+      <a href="/games/feedback.html"${active === 'feedback' ? ' class="on" aria-current="page"' : ''}>피드백</a>
       <a href="/#edu">교육</a>
       <a href="/about.html">소개</a>
     </nav>
   </div>
 </header>`;
+const HEADER = header();
 
 const FOOTER = `<footer class="site-footer">
   <div class="wrap">
@@ -390,7 +394,56 @@ ${HOVER_JS}
 `;
 }
 
+/** every game's player feedback on one page (games/feedback-list.js reads the game_feedback table) */
+function feedbackList() {
+  const names = Object.fromEntries(GAMES.map((g) => [g.slug, { ko: g.ko, page: `/games/${g.slug}.html`, icon: `/games/media/${g.slug}.webp` }]));
+  const head = HEAD('플레이어 피드백 — 게임 | 댕동 허브', '댕동 허브 게임에 플레이어들이 남긴 피드백을 한곳에서 모아 봅니다.', '/games/feedback.html', null)
+    .replace('</head>', '<meta name="robots" content="noindex">\n</head>'); // player-written text: not for search results
+  return `${head}
+<body class="arcade">
+${header('feedback')}
+<main>
+<section class="arcade-hero">
+  <div class="wrap">
+    <h1>플레이어 피드백</h1>
+    <p>게임 페이지 아래 <b>피드백 보내기</b>로 들어온 의견을 최신순으로 모았습니다.</p>
+  </div>
+</section>
+<section class="section fbl-wrap">
+  <div class="wrap">
+    <div class="fbl-tools">
+      <label class="fbl-select"><span class="sr">게임</span>
+        <select id="fblGame">
+          <option value="">전체 게임</option>
+          ${GAMES.map((g) => `<option value="${g.slug}">${esc(g.ko)}</option>`).join('\n          ')}
+        </select>
+      </label>
+      <div class="chips" id="fblKinds" role="toolbar" aria-label="종류">
+        <button class="chip on" data-kind="">전체</button>
+        ${KINDS.map(([v, t]) => `<button class="chip" data-kind="${v}">${t}</button>`).join('\n        ')}
+      </div>
+      <button class="bar-btn fbl-refresh" id="fblRefresh" title="새로고침">새로고침</button>
+    </div>
+    <p class="fbl-summary" id="fblSummary" role="status" aria-live="polite">불러오는 중…</p>
+    <div class="fbl-table" role="table" aria-label="피드백 목록">
+      <div class="fbl-row fbl-th" role="row"><span role="columnheader">게임</span><span role="columnheader">피드백 내용</span></div>
+      <div id="fblList" role="rowgroup"></div>
+    </div>
+    <button class="bar-btn fbl-more" id="fblMore" hidden>더 보기</button>
+  </div>
+</section>
+</main>
+${FOOTER}
+<script id="fblGames" type="application/json">${JSON.stringify(names).replace(/</g, '\\u003c')}</script>
+<script id="fblKindNames" type="application/json">${JSON.stringify(Object.fromEntries(KINDS))}</script>
+<script src="/games/feedback-list.js" defer></script>
+</body>
+</html>
+`;
+}
+
 writeFileSync(join(OUT, 'index.html'), portal());
+writeFileSync(join(OUT, 'feedback.html'), feedbackList());
 for (const g of GAMES) writeFileSync(join(OUT, `${g.slug}.html`), play(g));
 
 // ------------------------------------------------------------------ sitemap
