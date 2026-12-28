@@ -1,6 +1,6 @@
 -- Player feedback from the games portal (games/feedback.js). Run once in the Supabase SQL editor.
--- The publishable (anon) key may INSERT and SELECT only: no UPDATE or DELETE policy exists,
--- so nobody can edit or wipe rows from the browser. Clean up from the dashboard if ever needed.
+-- The publishable (anon) key may INSERT only once tools/feedback_admin.sql has run (reads then go through the
+-- password-checked admin functions); no UPDATE or DELETE policy exists. Run this file first, then feedback_admin.sql.
 create table if not exists public.game_feedback (
   id         bigint generated always as identity primary key,
   created_at timestamptz not null default now(),

@@ -34,7 +34,6 @@
     <nav class="nav" aria-label="프로젝트 바로가기">
       <a href="/#tools">웹툴</a>
       <a href="/games/">게임</a>
-      <a href="/games/feedback.html" class="on" aria-current="page">피드백</a>
       <a href="/#edu">교육</a>
       <a href="/about.html">소개</a>
     </nav>
@@ -44,11 +43,21 @@
 <section class="arcade-hero">
   <div class="wrap">
     <h1>플레이어 피드백</h1>
-    <p>게임 페이지 아래 <b>피드백 보내기</b>로 들어온 의견을 최신순으로 모았습니다.</p>
+    <p>게임 페이지 아래 <b>피드백 보내기</b>로 들어온 의견을 최신순으로 모았습니다. 상태를 <b>반영</b>으로 바꾼 의견만 게임 수정에 쓰입니다.</p>
   </div>
 </section>
 <section class="section fbl-wrap">
   <div class="wrap">
+    <form class="fbl-login" id="fblLogin">
+      <h2>관리자 전용</h2>
+      <p>비밀번호를 입력하세요.</p>
+      <div class="fbl-login-row">
+        <input type="password" id="fblPass" autocomplete="current-password" required aria-label="비밀번호">
+        <button class="fb-send" type="submit">들어가기</button>
+      </div>
+      <p class="fb-status" id="fblLoginMsg" role="status" aria-live="polite"></p>
+    </form>
+    <div id="fblMain" hidden>
     <div class="fbl-tools">
       <label class="fbl-select"><span class="sr">게임</span>
         <select id="fblGame">
@@ -72,14 +81,26 @@
         <button class="chip" data-kind="praise">칭찬</button>
         <button class="chip" data-kind="other">기타</button>
       </div>
+      <label class="fbl-select"><span class="sr">상태</span>
+        <select id="fblStatus">
+          <option value="">모든 상태</option>
+          <option value="new">신규</option>
+          <option value="planned">예정</option>
+          <option value="apply">반영</option>
+          <option value="ignore">무시</option>
+          <option value="done">반영 완료</option>
+        </select>
+      </label>
       <button class="bar-btn fbl-refresh" id="fblRefresh" title="새로고침">새로고침</button>
+      <button class="bar-btn" id="fblLogout" title="잠그기">잠그기</button>
     </div>
     <p class="fbl-summary" id="fblSummary" role="status" aria-live="polite">불러오는 중…</p>
     <div class="fbl-table" role="table" aria-label="피드백 목록">
-      <div class="fbl-row fbl-th" role="row"><span role="columnheader">게임</span><span role="columnheader">피드백 내용</span></div>
+      <div class="fbl-row fbl-th" role="row"><span role="columnheader">게임</span><span role="columnheader">피드백 내용</span><span role="columnheader">상태</span></div>
       <div id="fblList" role="rowgroup"></div>
     </div>
     <button class="bar-btn fbl-more" id="fblMore" hidden>더 보기</button>
+    </div>
   </div>
 </section>
 </main>
@@ -107,6 +128,7 @@
 </footer>
 <script id="fblGames" type="application/json">{"inkwarden":{"ko":"잉크워든","page":"/games/inkwarden.html","icon":"/games/media/inkwarden.webp"},"marbleworks":{"ko":"마블웍스","page":"/games/marbleworks.html","icon":"/games/media/marbleworks.webp"},"haulerang":{"ko":"하울러랑","page":"/games/haulerang.html","icon":"/games/media/haulerang.webp"},"bistro-empire":{"ko":"비스트로 엠파이어","page":"/games/bistro-empire.html","icon":"/games/media/bistro-empire.webp"},"echo-heist":{"ko":"에코 하이스트","page":"/games/echo-heist.html","icon":"/games/media/echo-heist.webp"},"chroma-frontier":{"ko":"크로마 프론티어 디펜스","page":"/games/chroma-frontier.html","icon":"/games/media/chroma-frontier.webp"},"chroma-frontier-unity":{"ko":"크로마 프론티어","page":"/games/chroma-frontier-unity.html","icon":"/games/media/chroma-frontier-unity.webp"},"aegis-core":{"ko":"이지스 코어","page":"/games/aegis-core.html","icon":"/games/media/aegis-core.webp"},"orbital-tether":{"ko":"오비탈 테더","page":"/games/orbital-tether.html","icon":"/games/media/orbital-tether.webp"}}</script>
 <script id="fblKindNames" type="application/json">{"bug":"버그","balance":"난이도·밸런스","idea":"아이디어","praise":"칭찬","other":"기타"}</script>
+<script id="fblStatusNames" type="application/json">{"new":"신규","planned":"예정","apply":"반영","ignore":"무시","done":"반영 완료"}</script>
 <script src="/games/feedback-list.js" defer></script>
 </body>
 </html>
