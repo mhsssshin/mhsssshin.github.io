@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#5A3F2A" />
+<title>Hamster Artillery</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #5A3F2A; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #5A3F2A; color: #FFC93C; font: 900 26px "Trebuchet MS", system-ui, sans-serif; }
+  #boot img { width: 96px; height: 96px; animation: hop .7s ease-in-out infinite alternate; }
+  .track { width: min(260px, 70vw); height: 18px; border: 4px solid #2B2118; border-radius: 12px; background: #FFF3D6; overflow: hidden; }
+  #bar { width: 6%; height: 100%; background: repeating-linear-gradient(45deg, #FFC93C 0 10px, #FFDB70 10px 20px); transition: width .25s; animation: slide .6s linear infinite; background-size: 28px 28px; }
+  @keyframes hop { to { transform: translateY(-10px); } }
+  @keyframes slide { to { background-position: 28px 0; } }
+</style>
+  <script type="module" crossorigin src="./assets/index-TpAIj3Mc.js"></script>
+</head>
+<body>
+<canvas id="game" aria-label="Hamster Artillery"></canvas>
+<div id="boot">
+  <img src="./favicon.svg" alt="" />
+  <div>Hamster Artillery</div>
+  <div class="track"><div id="bar"></div></div>
+</div>
+</body>
+</html>
