@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+
+# local only: the feedback admin password read by tools/read_feedback.mjs
+tools/.feedback_pass
