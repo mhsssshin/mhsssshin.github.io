@@ -150,6 +150,28 @@
     .hr-btnrow { margin-top: 1.4em; } .hr-btnrow .hr-btn { font-size: 2.6em; width: 9.4em; }
     /* run summary */
     .hr-sum { width: 78em; }
+    .hr-sum .hr-tip b { font-weight: 700; }
+    /* UPU 2: the big goal bar */
+    .hr-quest { display: flex; align-items: center; gap: 1em; margin-top: 0.4em; padding: 0.2em 1em; border-radius: 1.4em; background: linear-gradient(#5a3b8c, #3f2766); border: 0.2em solid #ffd23f; color: #fff; text-align: left; }
+    .hr-qmain { flex: 1; min-width: 0; }
+    .hr-qpaid { font-size: 1.9em; font-weight: 700; color: #9cf08a; line-height: 1.15; }
+    .hr-qhead { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; line-height: 1.15; }
+    .hr-qhead b { font-size: 2.1em; font-weight: 700; } .hr-qreward { font-size: 2.1em; font-weight: 700; color: #ffd23f; white-space: nowrap; }
+    .hr-qbar { position: relative; height: 2em; margin-top: 0.15em; border-radius: 1em; background: rgba(255,255,255,0.2); overflow: hidden; }
+    .hr-qfill { height: 100%; background: linear-gradient(#ffe066, #f0a81c); }
+    .hr-qnum { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 1.75em; line-height: 1.14; font-weight: 700; text-shadow: 0 0 0.3em #2f2338, 0 0 0.3em #2f2338; }
+    .hr-sum .hr-qskip { flex: none; font-size: 1.8em; width: auto; padding: 0.3em 0.9em; }
+    .hr-mobile .hr-sum .hr-qskip { margin: -7px 0; } /* the 48 px touch target may not set the row's height */
+    /* touch + goal bar + ranking question, the fullest summary: a wider cause box, and the paid line is left to its toast */
+    .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-why { width: calc(66% - 0.5em); min-height: 0; }
+    .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-goalbox { width: calc(34% - 0.5em); min-height: 0; }
+    .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-qpaid { display: none; }
+    @media (max-height: 420px) {
+      .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-chips { display: none; }
+      .hr-mobile .hr-sum.hr-panel:has(#sumQuest):has(#lbStrip.ask) { padding-bottom: 0.6em; }
+      .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-btnrow { margin-top: 0.3em; }
+      .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-why, .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-goalbox, .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-quest, .hr-mobile .hr-sum:has(#sumQuest):has(#lbStrip.ask) .hr-lbstrip { margin-top: 0.2em; }
+    }
     .hr-sumtop { display: grid; grid-template-columns: 1fr 1.55fr; gap: 1.2em; }
     .hr-bank { border-radius: 1.4em; padding: 0.7em 0.6em; background: linear-gradient(#fff2b8, #ffd86b); border: 0.2em solid #d18f00; display: flex; flex-direction: column; justify-content: center; }
     .hr-bank.none { background: linear-gradient(#f3ecdf, #e2d8c6); border-color: #b7a68c; } .hr-bank.none .hr-big { color: #8d7c66; } .hr-bank .hr-cap { color: #6b4a12; }
@@ -161,13 +183,29 @@
     /* E25: "saved for next throw", inside the summary's title bar */
     .hr-saved { display: inline-block; margin-left: 1em; vertical-align: middle; font-size: 0.45em; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
     #sumSession { font-size: 0.55em; } /* B3: on every summary, so it keeps the 11.5 px floor at 800×450 */
+    /* UPU 3 item 4: the first summary's badge and the share of the whole journey, at the title bar's right end; the title
+       moves left to make room. Out of the flow: no extra row, and the title never wraps */
+    .hr-sum h2:has(.hr-flight) { position: relative; text-align: left; padding-left: 1.1em; }
+    .hr-flight { position: absolute; right: 0.6em; top: 2px; min-height: calc(100% - 4px); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: max(0.5em, 11.6px); letter-spacing: 0; text-shadow: none; white-space: nowrap; }
+    .hr-first, .hr-way { font-weight: 700; line-height: 1.05; padding: 0 0.4em; border-radius: 0.8em; border: 0.12em solid #4a2c16; color: #4a2c16; }
+    .hr-first { background: #ffd23f; } .hr-way { background: #fff8e8; }
+    /* on the summary a toast (level up, codex...) goes under the panel, off the title bar and its badge */
+    #ui:has(.hr-sum) .hr-toast { top: auto; bottom: 0.3em; }
     /* E27: the one "why one more run" line under the title, and the one-press hint */
     .hr-hook { display: flex; align-items: baseline; justify-content: center; gap: 1.6em; white-space: nowrap; margin: -0.7em 0 0.6em; line-height: 1.15; }
     .hr-hook b { font-size: 2.2em; font-weight: 700; color: #b3470e; } .hr-hook span { font-size: 2em; font-weight: 600; color: #7a5c42; }
     /* the row's height comes out of the summary's own spacing, so the panel still fits 844×390 */
     .hr-sum.hr-panel { padding-bottom: 1.4em; } .hr-sum .hr-why, .hr-sum .hr-goalbox { margin-top: 0.6em; padding-top: 0.5em; padding-bottom: 0.5em; }
     .hr-sum .hr-btnrow { margin-top: 0.9em; }
+    /* UPU 2: portrait letterboxes the stage to ~219 px; the summary starts under the journey bar and grows down into the free band */
+    @media (max-aspect-ratio: 1/1) { .hr-sum.hr-panel { top: 6%; max-height: none; transform: translate(-50%, 0); } }
     .hr-tile { border-radius: 1.4em; padding: 0.9em 0.4em; background: #fffdf6; border: 0.2em solid #dcbf92; display: flex; flex-direction: column; justify-content: center; gap: 0.2em; }
+    /* UPU 2: with the goal bar on the summary, its height comes out of the rest: one big bar, tighter boxes */
+    .hr-sum:has(#sumQuest) .hr-tile { padding: 0.2em 0.4em; gap: 0; } .hr-sum:has(#sumQuest) .hr-bank { padding: 0.15em 0.6em; }
+    .hr-sum:has(#sumQuest) .hr-bankline .hr-big { font-size: 3.6em; } .hr-sum:has(#sumQuest) .hr-bankline .hr-coin { width: 2.8em; height: 2.8em; }
+    .hr-sum:has(#sumQuest) .hr-why, .hr-sum:has(#sumQuest) .hr-goalbox { margin-top: 0.4em; padding-top: 0.2em; padding-bottom: 0.2em; }
+    .hr-sum:has(#sumQuest) .hr-goalbox .hr-obar { display: none; }
+    .hr-sum:has(#sumQuest) .hr-chips { margin-top: 0.35em; } .hr-sum:has(#sumQuest) .hr-btnrow { margin-top: 0.55em; }
     .hr-tile b { font-size: 2.9em; font-weight: 700; color: #3b2a48; line-height: 1.1; }
     .hr-why, .hr-goalbox { display: flex; align-items: center; gap: 1.2em; text-align: left; margin-top: 1em; padding: 0.7em 1.2em; border-radius: 1.4em; }
     .hr-why { background: #ffe9e0; border: 0.2em solid #f0a58c; } .hr-goalbox { background: #e9f7ff; border: 0.2em solid #9fd2ee; }
@@ -186,6 +224,10 @@
     .hr-lv { font-size: 1.8em; font-weight: 600; align-self: flex-start; color: #7a5c42; white-space: nowrap; }
     .hr-pips i { height: 1em; border-radius: 0.5em; border: 0.14em solid #8f6a45; } .hr-prev { font-size: 1.8em; font-weight: 500; color: #24506b; text-align: left; }
     .hr-buy { font-size: 2.1em; font-weight: 700; }
+    /* UPU 1: the boomerang with its parts, icon tiles by part stage, locked cards */
+    .hr-gearview { height: 5em; width: 9.2em; flex: none; margin: -0.6em 0; }
+    .hr-ictile.hr-gear1 { background: #ffd9c4; box-shadow: 0 0 0 0.22em #ff7a45; } .hr-ictile.hr-gear2 { background: #d5f3ff; box-shadow: 0 0 0 0.22em #3fb8e8; } .hr-ictile.hr-gear3 { background: #ffefb0; box-shadow: 0 0 0 0.22em #d99400; }
+    .hr-card.locked { background: #ece7de; border-style: dashed; } .hr-lockline { font-weight: 700; color: #7a3410; }
     /* boomerang shop */
     .hr-boomgrid.hr-padgrid { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); } /* E7 ①⑤ Launch Pad; E24: 7 cards */
     .hr-padsub { margin: 0; font-size: 1.9em; font-weight: 700; color: #7a4a26; text-align: center; }
@@ -229,6 +271,70 @@
     .hr-mobile .hr-dailybtn { left: 16px; top: 18%; height: 48px; font-size: 1.3em; }
     @media (max-aspect-ratio: 1/1) { .hr-mobile .hr-dailybtn { top: 17.5%; height: 40px; min-height: 40px; font-size: 1.1em; } } /* portrait letterboxes the stage to ~219 px: fit between BEST and the pull tip */
     .hr-nudge::before { content: attr(data-nudge); position: absolute; right: 0; bottom: calc(100% + 0.55em); white-space: nowrap; padding: 0.3em 0.7em; border-radius: 0.8em; background: #ffd23f; color: #4a2c16; border: 0.14em solid #4a2c16; font-size: 0.8em; font-weight: 700; pointer-events: none; }
+    /* UPU 3 item 1: "tap to evolve" on a card the wallet just reached, and the pop + Pip's line when it is bought.
+       Only the tag and the finger move: the card and its button stay put under a tap. */
+    .hr-card, .hr-say { position: relative; }
+    .hr-evolve { z-index: 1; outline: 0.2em solid #ff4b3a; outline-offset: 0.05em; }
+    .hr-evo { position: absolute; left: 50%; top: 0; transform: translate(-50%, -66%); display: flex; align-items: center; gap: 0.3em; white-space: nowrap; pointer-events: none;
+      font-size: 1.75em; font-weight: 700; line-height: 1; padding: 0.2em 0.6em; border-radius: 1em; background: #ffd23f; color: #4a2c16; border: 0.12em solid #4a2c16; animation: hrrise 0.7s ease-in-out infinite alternate; }
+    .hr-evodot { width: 0.7em; height: 0.7em; border-radius: 50%; background: #ff4b3a; border: 0.1em solid #fff; flex: none; }
+    .hr-finger { position: absolute; right: 0.6em; bottom: -0.3em; width: 3.4em; height: 3.4em; font-size: 1em; pointer-events: none; rotate: -28deg; animation: hrrise 0.5s ease-in-out infinite alternate; }
+    @keyframes hrrise { from { translate: 0 0.1em; } to { translate: 0 -0.3em; } }
+    .hr-finger svg { display: block; width: 100%; height: 100%; }
+    .hr-evolead { font-weight: 700; color: #b5331f; }
+    .hr-equip { animation: hrpop 0.6s ease-out; } @keyframes hrpop { 30% { scale: 1.06; } 60% { scale: 0.98; } }
+    .hr-equip .hr-ictile, .hr-equip .hr-bpic { animation: hrpart 0.7s ease-out; } @keyframes hrpart { 40% { scale: 1.3; rotate: -10deg; filter: brightness(1.35); } }
+    .hr-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+    .hr-burst i { position: absolute; left: -0.5em; top: -0.5em; width: 1em; height: 1em; background: #ffd23f; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; animation: hrspark 0.7s ease-out; }
+    @keyframes hrspark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-1em) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-5em) scale(0.6); } }
+    .hr-quip { position: absolute; left: 50%; bottom: 14%; z-index: 22; transform: translateX(-50%); white-space: nowrap; pointer-events: none; font-size: 1.35em; font-weight: 700;
+      padding: 0.35em 1em; border-radius: 1.2em; background: #fff; color: #2f2338; border: 0.15em solid #2f2338; box-shadow: 0 0.2em 0 rgba(47,35,56,0.4); animation: hrin 0.2s ease-out; }
+    .hr-say::before { content: attr(data-say); position: absolute; right: 0; bottom: calc(100% + 0.55em); white-space: nowrap; padding: 0.3em 0.7em; border-radius: 0.8em; background: #ffd23f; color: #4a2c16; border: 0.14em solid #ff4b3a; font-size: 0.8em; font-weight: 700; pointer-events: none; animation: hrrise 0.6s ease-in-out infinite alternate; }
+    /* UPU 3 item 2: the Workshop's two tabs, the gem balance and the Gem Perks tab */
+    .hr-tabs { display: flex; gap: 0.8em; flex: 1; min-width: 0; }
+    .hr-tab { font: inherit; font-size: 2.3em; font-weight: 700; height: 1.9em; padding: 0 0.8em; white-space: nowrap; border-radius: 0.95em; border: 0.12em solid #4a2c16; background: rgba(255,248,232,0.55); color: #4a2c16; cursor: pointer; }
+    .hr-tab.on { background: #fff8e8; box-shadow: 0 0 0 0.14em #ffd23f; }
+    .hr-mobile .hr-tab { min-height: 44px; }
+    .hr-gem { display: inline-block; width: 0.8em; height: 0.8em; background: #5cd6ff; clip-path: polygon(22% 8%, 78% 8%, 100% 40%, 50% 100%, 0 40%); vertical-align: -0.08em; flex: none; }
+    .hr-perktab { display: flex; flex-direction: column; gap: 0.8em; flex: 1; min-height: 0; }
+    .hr-lvrow { display: flex; align-items: center; gap: 1em; } .hr-lvrow b { font-size: 3em; font-weight: 700; white-space: nowrap; }
+    .hr-xpbar { position: relative; flex: 1; height: 2.6em; border-radius: 1.3em; background: #e4dfd2; border: 0.18em solid #4a2c16; overflow: hidden; }
+    .hr-xpfill { height: 100%; background: linear-gradient(180deg, #b6f08f, #5cbf3f); }
+    .hr-xpnum { position: absolute; left: 0; right: 0; top: 0.1em; text-align: center; font-size: 1.8em; font-weight: 700; color: #2f2338; line-height: 1.3; }
+    .hr-perkgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em 1.4em; flex: 1; min-height: 0; }
+    /* UPU 3 item 3: the card's category (data/categories) on its border, icon tile, "next" number and tag */
+    .hr-card[data-cat], .hr-card.can[data-cat] { border-color: var(--cat); border-width: 0.3em; }
+    .hr-card[data-cat] .hr-ictile { background: var(--cat-soft); box-shadow: 0 0 0 0.22em var(--cat); }
+    .hr-card[data-cat] .hr-now { color: var(--cat-dark); font-weight: 700; font-size: 1.9em; }
+    .hr-card[data-cat] .hr-now.hr-lockline { color: #7a3410; font-size: 1.8em; }
+    .hr-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2em; align-self: flex-start; }
+    .hr-cat { font-size: 1.8em; font-weight: 700; line-height: 1.1; white-space: nowrap; padding: 0 0.45em; border-radius: 0.6em; background: var(--cat-soft); color: var(--cat-dark); }
+    /* a phone held upright: the stage is a 219 px strip, so the Workshop takes the whole screen, in px type */
+    @media (max-aspect-ratio: 1/1) and (max-width: 600px) {
+      #workshop.hr-ws { position: fixed; inset: 6px; font-size: 8px; padding: 0 1em 1em; gap: 0.8em; overflow: auto; }
+      #workshop .hr-ws-head { flex-wrap: wrap; gap: 0.8em; margin: 0 -1em; padding: 0.8em 1em; justify-content: space-between; }
+      #workshop .hr-tabs { flex: 1 1 100%; } #workshop .hr-tab { flex: 1; font-size: 2em; min-height: 44px; }
+      #workshop .hr-gearview { display: none; }
+      #workshop .hr-ws-coins { font-size: 2.1em; }
+      #workshop .hr-ws-pad, #workshop .hr-ws-back { font-size: 1.8em; width: auto; height: 44px; min-height: 44px; padding: 0 0.8em; }
+      #workshop .hr-ws-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2em 0.8em; flex: none; }
+      #workshop .hr-perkgrid { grid-template-columns: minmax(0, 1fr); flex: none; }
+      #workshop .hr-card { padding: 0.8em; gap: 0.5em; min-width: 0; }
+      #workshop .hr-card-top { flex-wrap: wrap; gap: 0.3em 0.8em; }
+      #workshop .hr-cname { flex: 1 1 60%; } #workshop .hr-cname b { font-size: 1.8em; white-space: normal; } #workshop .hr-desc { font-size: 1.5em; white-space: normal; line-height: 1.2; }
+      #workshop .hr-side { flex: 1 1 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+      #workshop .hr-lv, #workshop .hr-cat { font-size: 1.5em; align-self: center; }
+      #workshop .hr-pips { gap: 1px; } #workshop .hr-pips i { border-width: 1px; }
+      #workshop .hr-card .hr-now { font-size: 1.75em; }
+      #workshop.hr-ws { z-index: 5; }
+      #ui:has(#launchPad) #workshop { visibility: hidden; } /* the Launch Pad opens on the stage; it must get the taps */
+      #workshop .hr-buy { font-size: 2em; height: 44px; }
+      #workshop .hr-card .hr-buy { flex: none; }
+      #workshop .hr-ws-foot { grid-template-columns: minmax(0, 1fr); gap: 0.8em; }
+      #workshop .hr-glabel, #workshop .hr-sel { font-size: 1.5em; } #workshop .hr-sel { min-height: 44px; }
+      #workshop .hr-twpair .hr-buy { font-size: 1.7em; }
+      .hr-quip { position: fixed; bottom: 3%; font-size: 14px; width: max-content; max-width: 92vw; white-space: normal; text-align: center; }
+    }
     /* ── boot screen: drawn by this file alone, before any script. Transforms only (compositor), so it never stands still
        while the game parses; the bar slows down towards the end but never stops (src/ui/BootScreen.ts completes it). ── */
     #boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; color: #fff;
@@ -247,7 +353,7 @@
     @keyframes btspin { to { transform: rotate(360deg); } }
     @keyframes btbob { to { transform: translateY(-5%); } }
   </style>
-  <script type="module" crossorigin src="./assets/index-B_c-Djtv.js"></script>
+  <script type="module" crossorigin src="./assets/index-DTBQnkRs.js"></script>
 </head>
 <body>
   <div id="boot" role="progressbar" aria-label="Loading">
@@ -256,6 +362,6 @@
     <div class="bt-bar"><div class="bt-track"><div class="bt-fill bt-move"><i></i></div></div><div class="bt-tip bt-move"><img alt="" src="data:image/webp;base64,UklGRj4EAABXRUJQVlA4WAoAAAAQAAAARwAAOAAAQUxQSHIBAAARf6AgbQMWzsFfRARU+qYSyTbkCgBs2tHEVmfbtp3Sdr7ASemktd0bPSprtzQr27v3ntWdO3O+IKL/DNw2UuTlY1j4A2Bh8Pmbv+E6qKzc1xBIwTMGoqYFEh6uxxnqsI+amf8lrlShEw4KDTAdr1VBDMvGWseCEXo19gXHtsH/FBaR+j+V563jf74JIWFTn8qMzv8VLWcKy6j233nn5nb29My+oe3W7Q0O2WUj8/P39KIF0ELJHZwNUMOkgnlUQ47N+OczJcd+FZNOBs/Q/0e3g17YgCxTlbEDvmKs6G5j3OmaMI109gpilQ4+YScyPJHilmSHDB+lHPKFeyHdgZrB8ANhy6AgLBn/V0WY0Hmi/ZYuEu3/dJlSrtWHcGM4QpgxPEWPlDCORoHhp4RRBJ4qNmIlDLUbAxlnpoOMnm0GEs48NOD4pREOwO9tb405ipB+xDGmPZplTbsoymDG04qV3G7yyJgJvvzlBFyZL68TQQMAVlA4IKYCAADwDwCdASpIADkAPsFSoUwnpKMiLnVboPAYCWwAg85BVDLNwMZAjrGeorbSeY7zovR5vOHoQdLlXi33tBV64hMuoMDlyCzYRJGH2pYGuCXoOGEOA3VBLdEGYvCR3RLUTdUyfYzUHaU76OWiWVBcAEKW0Ra/36xpP7BnSXD6tCJNYRFanr24PLgAAP4UqbMpU7tfBfAbXVnqkfjuQaUqIzFr9LQb6xH/92qBoASq2nmcaP3D063/ysg/MDITT1t3rdWDNWrWjxou+B74tUc4OadglgHzIyhbT1fJcZixrtUKtdEaxVKxgnI2oAAZY9YCJZbcQ48bBjJG0xmhTGOFALIKERYwjmWo3LTG6rV7BX1nfv+xFtEedL4PhGeqmyblwxHKkYshHf5ebIS1Bu0WbyYgewEJPEytcQB2x0aBgJAhuqZNa8RCJAmiptMFMR9fRiQAMyPzZzB/wAHIopqFIMiUKQ3Z7c4VJ3Qp63b46Xzz9qTUuZU9pwE+FHZ67LN1UceDsqg0dtEbNz6khpYayqhAW0YqYidJNamO+Ivk5sVGKZi15sSQCunaCc2X+Aozw+EQTw1Pxq395hmENn8voutprkH5nCihtH/TcSD7J6AiwAyCMbJHeqcqhXv6dp1dZlyNxhRTlGdJnSMCAu/8cLzKYOh0IR4/0RAkx+X2RfbyjRyWT4AZ5ovfnJErX1fLA2MY2q84HhTka4Qi1yDvcg4IK7lUHkzQb4L+BQsf0TZKOduavnHUizUWcz/9bhBT2pHnv24ENJwHUH/DEgTRREP+HylpLbrkfsxP6gfWTUvUZQjLV+lCyPwH9vt7v+TyuU73uJP7dCt3iiiI3nsLevGHRaZSr1BghPMUj13kwurfIuP0Dq+f9SeE3xAMa/cIlHtJ4M4AAAA=" /></div></div>
   </div>
   <canvas id="stage" width="1280" height="720"></canvas>
-  <div id="ui"></div>
+  <div id="ui"></div>
 </body>
 </html>
