@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ball Forge</title>
@@ -37,32 +38,12 @@
     } catch (e) {}
   }
   var ok = false;
-  var errs = [];
-  var origErr = console.error;
-  console.error = function () {
-    try {
-      var msg = Array.prototype.slice.call(arguments).map(function (a) {
-        return a && a.stack ? String(a.stack).split('\n')[0] : String(a);
-      }).join(' ');
-      if (msg.indexOf('[ball-forge]') >= 0) errs.push(msg.slice(0, 220));
-    } catch (e) {}
-    return origErr.apply(console, arguments);
-  };
-  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
-  function show(why) {
-    if (why) errs.push(String(why).slice(0, 220));
-    if (ok) return;
-    var existing = document.getElementById('fail');
-    if (existing) {
-      var d = existing.querySelector('.diag');
-      if (d) d.innerHTML = errs.slice(-3).map(esc).join('<br>');
-      return;
-    }
-    if (!document.body) { document.addEventListener('DOMContentLoaded', function () { show(); }); return; }
+  function show() {
+    if (ok || document.getElementById('fail')) return;
+    if (!document.body) { document.addEventListener('DOMContentLoaded', show); return; }
     var box = document.createElement('div');
     box.id = 'fail';
-    var detail = errs.length ? errs.slice(-3).map(esc).join('<br>') : 'no error captured (loading timeout)';
-    box.innerHTML = '<div>게임을 불러오지 못했어요</div><div class="diag" style="max-width:92vw;font:400 11px/1.4 monospace;color:#ffb4a8;word-break:break-all;opacity:.95">' + detail + '</div><button type="button">다시 불러오기</button><button type="button">저장 초기화 후 시작</button>';
+    box.innerHTML = '<div>게임을 불러오지 못했어요</div><button type="button">다시 불러오기</button><button type="button">저장 초기화 후 시작</button>';
     var b = box.getElementsByTagName('button');
     b[0].onclick = function () { go(); };
     b[1].onclick = function () {
@@ -76,21 +57,16 @@
   window.addEventListener('error', function (e) {
     var el = e.target;
     if (el && el.tagName === 'SCRIPT' && el.type === 'module') {
-      var m = 'bundle load fail: ' + (el.src || '');
-      console.error('[ball-forge] ' + m);
-      if (!/[?&]r=/.test(location.search)) go(); else show(m);
-    } else if (e.message && document.getElementById('load')) {
-      show('err: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || 0));
-    }
+      console.error('[ball-forge] bundle failed to load: ' + el.src);
+      // usually a cached page pointing at a replaced file: fetch the page again, once
+      if (!/[?&]r=/.test(location.search)) go(); else show();
+    } else if (e.message && document.getElementById('load')) show();
   }, true);
-  window.addEventListener('unhandledrejection', function (e) {
-    if (document.getElementById('load')) show('rej: ' + (e.reason && (e.reason.message || e.reason)));
-  });
   // a slow network still gets through: a successful start removes this panel
-  setTimeout(function () { if (document.getElementById('load')) show('timeout 10s (load still present)'); }, 10000);
+  setTimeout(function () { if (document.getElementById('load')) show(); }, 10000);
 })();
 </script>
-  <script type="module" crossorigin src="./assets/index-CHo9Myro.js"></script>
+  <script type="module" crossorigin src="./assets/index-FUGmBDg_.js"></script>
 </head>
 <body>
 <canvas id="game" aria-label="Ball Forge"></canvas>
