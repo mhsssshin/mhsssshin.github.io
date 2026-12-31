@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
@@ -21,6 +21,7 @@
   #fail { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; background: #14101f; color: #ffe9b0; font: 700 16px system-ui, sans-serif; }
   #fail button { min-width: 200px; padding: 12px; border: 3px solid #000; border-radius: 9px; background: #d0662c; color: #fff; font: inherit; }
   #fail button + button { background: #6a58a0; }
+  #fail .diag { max-width: 92vw; max-height: 30vh; overflow: hidden; font: 400 11px/1.4 monospace; color: #ffb4a8; word-break: break-all; }
 </style>
 <script>
 // recovery that does not depend on the game bundle: the loading screen never stays for good
@@ -38,17 +39,34 @@
     } catch (e) {}
   }
   var ok = false;
+  // the actual errors, shown on the panel so that a screenshot is enough to diagnose a failed load
+  var errs = [];
+  var logError = console.error;
+  console.error = function () {
+    try {
+      var msg = Array.prototype.map.call(arguments, function (a) { return a && a.stack ? a + ' ' + String(a.stack).split('\n')[1] : String(a); }).join(' ');
+      if (msg.indexOf('[ball-forge]') >= 0) note(msg);
+    } catch (e) {}
+    return logError.apply(console, arguments);
+  };
+  function diag() { return errs.slice(-3).join(' | ') || 'no error captured'; }
+  function note(msg) {
+    errs.push(String(msg).slice(0, 220));
+    var line = document.querySelector('#fail .diag');
+    if (line) line.textContent = diag();
+  }
   function show() {
     if (ok || document.getElementById('fail')) return;
     if (!document.body) { document.addEventListener('DOMContentLoaded', show); return; }
     var box = document.createElement('div');
     box.id = 'fail';
-    box.innerHTML = '<div>게임을 불러오지 못했어요</div><button type="button">다시 불러오기</button><button type="button">저장 초기화 후 시작</button>';
+    box.innerHTML = '<div>The game could not load</div><div class="diag"></div><button type="button">Reload</button><button type="button">Reset save and start</button>';
+    box.querySelector('.diag').textContent = diag();
     var b = box.getElementsByTagName('button');
     b[0].onclick = function () { go(); };
     b[1].onclick = function () {
       if (b[1].getAttribute('data-sure')) go('&reset=1');
-      else { b[1].setAttribute('data-sure', '1'); b[1].textContent = '한 번 더 누르면 초기화'; }
+      else { b[1].setAttribute('data-sure', '1'); b[1].textContent = 'Tap again to reset'; }
     };
     document.body.appendChild(box);
   }
@@ -60,17 +78,29 @@
       console.error('[ball-forge] bundle failed to load: ' + el.src);
       // usually a cached page pointing at a replaced file: fetch the page again, once
       if (!/[?&]r=/.test(location.search)) go(); else show();
-    } else if (e.message && document.getElementById('load')) show();
+    } else if (e.message && document.getElementById('load')) {
+      note('error: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || 0));
+      show();
+    }
   }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    if (!document.getElementById('load')) return;
+    note('rejection: ' + (e.reason && (e.reason.message || e.reason)));
+    show();
+  });
   // a slow network still gets through: a successful start removes this panel
-  setTimeout(function () { if (document.getElementById('load')) show(); }, 10000);
+  setTimeout(function () {
+    if (!document.getElementById('load')) return;
+    note('timeout: still loading after 10s');
+    show();
+  }, 10000);
 })();
 </script>
-  <script type="module" crossorigin src="./assets/index-C80AfOxa.js"></script>
+  <script type="module" crossorigin src="./assets/index-DU1GDWRG.js"></script>
 </head>
 <body>
 <canvas id="game" aria-label="Ball Forge"></canvas>
 <div id="load"><div>BALL FORGE</div><div class="bar"><div class="fill" id="fill"></div></div></div>
-<div id="nick" hidden><form autocomplete="off"><input id="nick-input" maxlength="16" aria-label="닉네임" placeholder="닉네임 (2~16자)"><button type="submit">저장</button><button type="button" id="nick-cancel">취소</button></form></div>
+<div id="nick" hidden><form autocomplete="off"><input id="nick-input" maxlength="16" aria-label="Nickname" placeholder="Nickname (2–16)"><button type="submit">Save</button><button type="button" id="nick-cancel">Cancel</button></form></div>
 </body>
 </html>
