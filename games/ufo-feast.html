@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UFO 피스트 (UFO Feast) — 무료 웹 게임 | 댕동 허브</title>
+<meta name="description" content="UFO 피스트(UFO Feast) — 트랙터 빔으로 소도 자동차도 도시도 빨아들이는 무한 아이소메트릭 아케이드. 설치 없이 브라우저에서 바로 플레이하세요.">
+<link rel="canonical" href="https://mhsssshin.github.io/games/ufo-feast.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/hub.css">
+<link rel="stylesheet" href="/css/games.css">
+<meta name="google-adsense-account" content="ca-pub-5359505259767029">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5359505259767029" crossorigin="anonymous"></script>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-D57QW48TQX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-D57QW48TQX');
+</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="UFO 피스트 (UFO Feast) — 무료 웹 게임 | 댕동 허브">
+<meta property="og:description" content="UFO 피스트(UFO Feast) — 트랙터 빔으로 소도 자동차도 도시도 빨아들이는 무한 아이소메트릭 아케이드. 설치 없이 브라우저에서 바로 플레이하세요.">
+<meta property="og:url" content="https://mhsssshin.github.io/games/ufo-feast.html">
+<meta property="og:site_name" content="댕동 허브">
+<meta property="og:image" content="https://mhsssshin.github.io/games/media/ufo-feast-wide.svg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="arcade">
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="/"><span class="logo-mark">댕</span>댕동 허브</a>
+    <nav class="nav" aria-label="프로젝트 바로가기">
+      <a href="/#tools">웹툴</a>
+      <a href="/games/" class="on" aria-current="page">게임</a>
+      <a href="/#edu">교육</a>
+      <a href="/about.html">소개</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="stage-wrap">
+  <div class="stage-inner">
+    <div class="stage" id="stage">
+      <button class="stage-start" id="start" style="background-image:url(/games/media/ufo-feast-wide.svg)" aria-label="UFO 피스트 플레이">
+        <span class="play-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+        <span class="start-label">플레이</span>
+      </button>
+    </div>
+    <div class="stage-bar">
+      <img src="/games/media/ufo-feast.svg" alt="" width="44" height="44">
+      <div class="stage-title"><h1>UFO 피스트</h1><span>UFO Feast</span></div>
+      <a class="bar-btn" href="/games/ufo-feast/" target="_blank" rel="noopener" title="새 탭에서 열기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>새 탭</span></a>
+      <button class="bar-btn" id="fs" title="전체 화면">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>전체 화면</span></button>
+    </div>
+  </div>
+</section>
+<section class="section game-info">
+  <div class="wrap info-grid">
+    <div>
+      <div class="tag-row"><span class="gtag">액션</span><span class="gtag">캐주얼</span></div>
+      <h2>소도 자동차도 도시도, 빔으로 빨아들여라</h2>
+      <p class="lead">UFO가 되어 자기보다 작은 건 뭐든 트랙터 빔으로 빨아들이세요. 소에서 자동차, 집, 고층빌딩, 로켓까지 먹을수록 빔이 커집니다. 농장에서 마을, 도시, 수도, 우주정거장까지 이어지는 무한 한 판, 라이벌 UFO보다 더 많이 먹어 보세요. 진행 상황은 저장되어 내일 이어서 할 수 있습니다.</p>
+    </div>
+    <aside class="howto">
+      <h3>조작법</h3>
+      <ul><li>드래그 또는 WASD·방향키로 비행</li><li>1 자석 · 2 터보 · 3 메가 빔</li><li>자기보다 큰 라이벌은 피하고, 작아진 라이벌은 먹을 수 있어요</li><li>타이머 없이 끝없이 이어지는 무한모드</li></ul>
+    </aside>
+  </div>
+</section>
+<section class="section feedback-wrap">
+  <div class="wrap">
+    <form class="feedback" id="feedback" data-slug="ufo-feast" data-build="9a1e94c" novalidate>
+      <div class="fb-head">
+        <h2>피드백 보내기</h2>
+        <p>버그, 너무 어렵거나 쉬운 부분, 있었으면 하는 기능을 알려 주세요. 하나하나 읽고 다음 업데이트에 반영합니다.</p>
+      </div>
+      <div class="fb-kinds" role="radiogroup" aria-label="종류">
+        <label class="fb-kind"><input type="radio" name="kind" value="bug" checked><span>버그</span></label>
+        <label class="fb-kind"><input type="radio" name="kind" value="balance"><span>난이도·밸런스</span></label>
+        <label class="fb-kind"><input type="radio" name="kind" value="idea"><span>아이디어</span></label>
+        <label class="fb-kind"><input type="radio" name="kind" value="praise"><span>칭찬</span></label>
+        <label class="fb-kind"><input type="radio" name="kind" value="other"><span>기타</span></label>
+      </div>
+      <div class="fb-rating" role="radiogroup" aria-label="별점 (선택)">
+        <span class="fb-label">별점 <em>(선택)</em></span>
+        <label class="fb-star"><input type="radio" name="rating" value="1"><span aria-hidden="true">★</span><b class="sr">1점</b></label><label class="fb-star"><input type="radio" name="rating" value="2"><span aria-hidden="true">★</span><b class="sr">2점</b></label><label class="fb-star"><input type="radio" name="rating" value="3"><span aria-hidden="true">★</span><b class="sr">3점</b></label><label class="fb-star"><input type="radio" name="rating" value="4"><span aria-hidden="true">★</span><b class="sr">4점</b></label><label class="fb-star"><input type="radio" name="rating" value="5"><span aria-hidden="true">★</span><b class="sr">5점</b></label>
+      </div>
+      <label class="fb-field">
+        <span class="fb-label">내용</span>
+        <textarea name="message" rows="4" maxlength="1000" required placeholder="예) 라이벌이 너무 세요 / 빔이 더 커졌으면 좋겠어요"></textarea>
+        <span class="fb-count"><b id="fbCount">0</b> / 1000</span>
+      </label>
+      <div class="fb-row">
+        <label class="fb-field fb-nick">
+          <span class="fb-label">닉네임 <em>(선택)</em></span>
+          <input name="nickname" maxlength="24" autocomplete="nickname" placeholder="익명">
+        </label>
+        <label class="fb-hp" aria-hidden="true">웹사이트<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="fb-send" type="submit">보내기</button>
+      </div>
+      <p class="fb-note">이메일·전화번호 같은 개인정보는 적지 마세요. 보낸 내용은 게임 개선에만 쓰이며, 기기 종류(PC/모바일)와 게임 버전이 함께 저장됩니다.</p>
+      <p class="fb-status" id="fbStatus" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+<section class="arcade-grid-wrap more">
+  <div class="wrap">
+    <h2 class="more-title">다른 게임</h2>
+    <div class="tiles small">
+      <a class="tile" href="/games/hamster-artillery.html" data-tags="디펜스 캐주얼" style="--i:0">
+        <img src="/games/media/hamster-artillery.webp" alt="" width="480" height="480" loading="eager" decoding="async">
+        <span class="tile-name"><b>햄스터 아틸러리</b><em>합치고, 쏘고, 굴러오는 바위를 부숴라</em></span>
+      </a>
+      <a class="tile" href="/games/marbleworks.html" data-tags="퍼즐 캐주얼" style="--i:1">
+        <img src="/games/media/marbleworks.webp" alt="" width="480" height="480" loading="eager" decoding="async">
+        <video src="/games/media/marbleworks.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <span class="tile-name"><b>마블웍스</b><em>구슬 200개를 색깔별로 나누는 중력 퍼즐 기계</em></span>
+      </a>
+      <a class="tile" href="/games/inkwarden.html" data-tags="액션 디펜스" style="--i:2">
+        <img src="/games/media/inkwarden.webp" alt="" width="480" height="480" loading="eager" decoding="async">
+        <video src="/games/media/inkwarden.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <span class="tile-name"><b>잉크워든</b><em>먹으로 그린 선이 곧 무기가 되는 드로잉 디펜스</em></span>
+      </a>
+      <a class="tile" href="/games/ball-forge.html" data-tags="액션 캐주얼" style="--i:3">
+        <img src="/games/media/ball-forge.webp" alt="" width="480" height="480" loading="eager" decoding="async">
+        <span class="tile-name"><b>볼 포지 (Ball Forge)</b><em>공을 벼리고, 쏘고, 부딪혀 이겨라</em></span>
+      </a>
+    </div>
+    <p class="back"><a href="/games/">← 게임 목록으로</a></p>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="logo" href="/"><span class="logo-mark">댕</span>댕동 허브</a>
+        <p>직접 만들고 운영하는 웹 프로젝트 허브. 계산기·게임·교육 앱을 한곳에 모았습니다.</p>
+      </div>
+      <nav class="footer-links" aria-label="바닥글 링크">
+        <a href="/webtool/">댕동 계산기</a>
+        <a href="/games/">게임</a>
+        <a href="/RR_Math/">로롱수학</a>
+        <a href="/about.html">소개</a>
+        <a href="/privacy.html">개인정보처리방침</a>
+        <a href="/contact.html">문의</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <p>댕동 허브(Dangdong Hub) · 운영: MH · 문의: mhsssshin@gmail.com</p>
+      <p>© 2026 Dangdong Hub.</p>
+    </div>
+  </div>
+</footer>
+<script>
+// the game loads only when asked, so the page (and the other tiles) stay light
+const stage = document.getElementById('stage');
+const start = () => {
+  if (stage.querySelector('iframe')) return;
+  const f = document.createElement('iframe');
+  f.src = '/games/ufo-feast/';
+  f.title = "UFO 피스트";
+  f.allow = 'autoplay; fullscreen; gamepad';
+  f.setAttribute('allowfullscreen', '');
+  stage.replaceChildren(f);
+  stage.classList.add('live');
+  f.addEventListener('load', () => f.contentWindow && f.contentWindow.focus());
+  f.focus();
+};
+const goFull = () => {
+  start();
+  const el = stage;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) req.call(el).then?.(() => undefined).catch(() => { location.href = '/games/ufo-feast/'; });
+  else location.href = '/games/ufo-feast/';
+};
+// phones: the embedded stage is small, so Play goes straight to full screen
+const touch = matchMedia('(pointer: coarse)').matches && true;
+document.getElementById('start').addEventListener('click', touch ? goFull : start);
+document.getElementById('fs').addEventListener('click', goFull);
+// keys like Space must reach the game, not scroll this page
+window.addEventListener('keydown', (e) => { if (stage.classList.contains('live') && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && document.activeElement === document.body) e.preventDefault(); });
+</script>
+<script src="/games/feedback.js" defer></script>
+<script>
+// hover (or keyboard focus) plays the tile's short clip, like the big portals do
+for (const t of document.querySelectorAll('.tile')) {
+  const v = t.querySelector('video');
+  if (!v) continue;
+  const on = () => { v.preload = 'auto'; v.currentTime = 0; v.play().then(() => t.classList.add('playing')).catch(() => {}); };
+  const off = () => { t.classList.remove('playing'); v.pause(); };
+  t.addEventListener('mouseenter', on); t.addEventListener('focus', on);
+  t.addEventListener('mouseleave', off); t.addEventListener('blur', off);
+}
+</script>
+</body>
+</html>

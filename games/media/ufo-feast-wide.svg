@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+<rect width="1200" height="675" fill="#79c7e8"/>
+<circle cx="150" cy="110" r="38" fill="#ffffff" opacity=".85"/>
+<circle cx="200" cy="100" r="28" fill="#ffffff" opacity=".85"/>
+<circle cx="1030" cy="140" r="32" fill="#ffffff" opacity=".8"/>
+<circle cx="1075" cy="130" r="24" fill="#ffffff" opacity=".8"/>
+<polygon points="600,270 470,620 730,620" fill="#b8f34d" opacity=".45"/>
+<polygon points="600,270 530,620 670,620" fill="#eaffb0" opacity=".5"/>
+<ellipse cx="600" cy="625" rx="430" ry="42" fill="#5da85f"/>
+<ellipse cx="600" cy="612" rx="350" ry="34" fill="#79c96e"/>
+<g>
+<rect x="120" y="470" width="90" height="130" fill="#d98c5f"/>
+<rect x="135" y="490" width="22" height="22" fill="#fff3c4"/>
+<rect x="170" y="490" width="22" height="22" fill="#fff3c4"/>
+<rect x="135" y="530" width="22" height="22" fill="#fff3c4"/>
+<rect x="170" y="530" width="22" height="22" fill="#fff3c4"/>
+<rect x="950" y="440" width="110" height="160" fill="#7d9bb5"/>
+<rect x="970" y="465" width="24" height="24" fill="#dff4ff"/>
+<rect x="1015" y="465" width="24" height="24" fill="#dff4ff"/>
+<rect x="970" y="510" width="24" height="24" fill="#dff4ff"/>
+<rect x="1015" y="510" width="24" height="24" fill="#dff4ff"/>
+<rect x="250" y="560" width="110" height="34" rx="12" fill="#e4572e"/>
+<rect x="275" y="535" width="60" height="30" rx="10" fill="#f2a65a"/>
+<circle cx="278" cy="598" r="14" fill="#2b2b2b"/>
+<circle cx="332" cy="598" r="14" fill="#2b2b2b"/>
+</g>
+<g>
+<rect x="552" y="470" width="96" height="58" rx="20" fill="#ffffff"/>
+<circle cx="578" cy="490" r="12" fill="#3a3a3a"/>
+<circle cx="616" cy="506" r="14" fill="#3a3a3a"/>
+<circle cx="642" cy="478" r="9" fill="#3a3a3a"/>
+<circle cx="640" cy="462" r="20" fill="#ffffff"/>
+<circle cx="633" cy="458" r="4.5" fill="#222"/>
+<circle cx="648" cy="458" r="4.5" fill="#222"/>
+<ellipse cx="640" cy="473" rx="13" ry="9" fill="#f6b8c8"/>
+<rect x="564" y="524" width="13" height="26" fill="#e8e8e8"/>
+<rect x="620" y="524" width="13" height="26" fill="#e8e8e8"/>
+</g>
+<g>
+<ellipse cx="600" cy="245" rx="165" ry="46" fill="#9fb6c9"/>
+<ellipse cx="600" cy="228" rx="165" ry="46" fill="#c9d9e8"/>
+<path d="M522 212 a78 58 0 0 1 156 0 z" fill="#8fe3ff"/>
+<ellipse cx="600" cy="212" rx="78" ry="13" fill="#5fb8dd"/>
+<circle cx="578" cy="172" r="9" fill="#17324a"/>
+<circle cx="622" cy="172" r="9" fill="#17324a"/>
+<path d="M582 192 q18 13 36 0" stroke="#17324a" stroke-width="7" fill="none" stroke-linecap="round"/>
+<circle cx="485" cy="240" r="12" fill="#ffd93d"/>
+<circle cx="545" cy="258" r="12" fill="#37e0a0"/>
+<circle cx="600" cy="264" r="12" fill="#ffd93d"/>
+<circle cx="655" cy="258" r="12" fill="#37e0a0"/>
+<circle cx="715" cy="240" r="12" fill="#ffd93d"/>
+</g>
+<text x="600" y="105" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="72" font-weight="900" fill="#17324a">UFO FEAST</text>
+</svg>
