@@ -31,6 +31,8 @@
   var go = function (extra) { location.replace(location.pathname + '?r=' + Date.now() + (extra || '')); };
   // reset runs before the game starts, so the page being left cannot write the old save back
   if (/[?&]reset=1/.test(location.search)) {
+    // the CrazyGames copy of the save must not bring back what is being reset
+    window.__bfReset = true;
     try {
       var old = localStorage.getItem(KEY);
       if (old) localStorage.setItem(KEY + '_broken', old);
@@ -97,7 +99,7 @@
   }, 10000);
 })();
 </script>
-  <script type="module" crossorigin src="./assets/index-rJs0VnWi.js"></script>
+  <script type="module" crossorigin src="./assets/index-DKrOYKh0.js"></script>
 </head>
 <body>
 <canvas id="game" aria-label="Ball Forge"></canvas>
