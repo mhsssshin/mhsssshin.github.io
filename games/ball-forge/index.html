@@ -63,7 +63,7 @@
     if (!document.body) { document.addEventListener('DOMContentLoaded', show); return; }
     var box = document.createElement('div');
     box.id = 'fail';
-    box.innerHTML = '<div>The game could not load</div><div class="diag"></div><button type="button">Reload</button><button type="button">Reset save and start</button>';
+    box.innerHTML = '<div data-i18n="failTitle">The game could not load</div><div class="diag"></div><button type="button" data-i18n="reload">Reload</button><button type="button" data-i18n="reset">Reset save and start</button>';
     box.querySelector('.diag').textContent = diag();
     var b = box.getElementsByTagName('button');
     b[0].onclick = function () { go(); };
@@ -99,11 +99,11 @@
   }, 10000);
 })();
 </script>
-  <script type="module" crossorigin src="./assets/index-CSrHBZz6.js"></script>
+  <script type="module" crossorigin src="./assets/index-CU549oMC.js"></script>
 </head>
 <body>
 <canvas id="game" aria-label="Ball Forge"></canvas>
 <div id="load"><div>BALL FORGE</div><div class="bar"><div class="fill" id="fill"></div></div></div>
-<div id="nick" hidden><form autocomplete="off"><input id="nick-input" maxlength="16" aria-label="Nickname" placeholder="Nickname (2–16)" aria-describedby="nick-note"><p id="nick-note">Online ghosts upload a random ID, your nickname, build, rating and win/loss record so others can face you. Only use a nickname you are happy to show.</p><button type="submit">Save</button><button type="button" id="nick-cancel">Cancel</button></form></div>
+<div id="nick" hidden><form autocomplete="off"><input id="nick-input" maxlength="16" aria-label="Nickname" data-i18n="nickPlaceholder" placeholder="Nickname (2–16)" aria-describedby="nick-note"><p id="nick-note" data-i18n="ghostNotice">Online ghosts upload a random ID, your nickname, build, rating and win/loss record so others can face you. Only use a nickname you are happy to show.</p><button type="submit" data-i18n="save">Save</button><button type="button" id="nick-cancel" data-i18n="cancel">Cancel</button></form></div>
 </body>
 </html>
