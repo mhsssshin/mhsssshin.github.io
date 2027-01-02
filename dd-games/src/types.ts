@@ -22,6 +22,8 @@ export interface GameReview {
 export type GameOrientation = 'portrait' | 'landscape' | 'any';
 
 export interface Game {
+  /** dd_games.id (실DB 행 UUID) — 플레이 이벤트·리뷰 기록에 사용 */
+  id?: string;
   slug: string;
   title: string;
   short: string;

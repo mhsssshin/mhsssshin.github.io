@@ -121,6 +121,16 @@
   <div class="card-grid" id="cardGrid"></div>
 </main>
 
+<!-- ============================== 개발자 센터 (#dev) ============================== -->
+<main id="viewDev" class="view view-panel" hidden aria-label="개발자 센터">
+  <div class="panel-scroll" id="devRoot"></div>
+</main>
+
+<!-- ============================== 관리자 심사함 (#admin) ============================== -->
+<main id="viewAdmin" class="view view-panel" hidden aria-label="관리자 심사함">
+  <div class="panel-scroll" id="adminRoot"></div>
+</main>
+
 <!-- ============================== 게임 상세 시트 ============================== -->
 <section id="boothSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-label="게임 상세">
   <div class="sheet-card">
@@ -158,7 +168,7 @@
           <div class="review-form-row">
             <span class="review-form-label">별점</span>
             <span class="review-stars" id="reviewStars"></span>
-            <span class="muted">(필수 · 24시간에 한 번 수정할 수 있어요)</span>
+            <span class="muted">(필수 · Google 로그인 후 · 게임당 1개)</span>
           </div>
           <div class="review-tags" id="reviewTags"></div>
           <div class="review-input-row">
@@ -170,7 +180,7 @@
             <button class="btn-link" id="sheetReport" type="button">신고하기</button>
           </div>
         </form>
-        <p class="sheet-note">별점·한줄평은 익명 기기 기준으로 저장돼요(프로토타입에서는 이 브라우저에만).</p>
+        <p class="sheet-note">별점·한줄평은 Google 로그인 후 게임당 하나 남길 수 있고, 오락실 게시판과 개발자 지표에 바로 반영돼요.</p>
       </div>
     </div>
   </div>
@@ -246,155 +256,6 @@
       <p class="auth-lead">구글 로그인 연동 준비 중이에요</p>
       <p class="auth-desc">Supabase OAuth 설정이 완료되면 이 버튼으로 바로 Google 계정 로그인이 열려요. 지금도 로그인 없이 최근 플레이와 맞춤 추천을 이 기기에 저장해 볼 수 있어요.</p>
     </div>
-  </div>
-</section>
-
-<!-- ============================== 투고 폼 모달 ============================== -->
-<section id="submitModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="게임 올리기">
-  <div class="modal-card modal-card-wide">
-    <div class="modal-head">
-      <div>
-        <h2>게임 올리기</h2>
-        <p class="modal-sub">AI로 만든 게임을 오락실 오락기로 — 자동 QA와 사람 심사를 거쳐 입점해요</p>
-      </div>
-      <button class="icon-btn" data-close="submit" type="button" aria-label="닫기">✕</button>
-    </div>
-    <form id="submitForm" class="modal-body submit-form" novalidate>
-      <div id="sFormResult" class="form-result" hidden></div>
-      <div id="sFormError" class="form-error" hidden></div>
-
-      <div class="draft-bar">
-        <span id="sDraftInfo">아직 저장된 초안이 없어요</span>
-        <span class="draft-actions">
-          <button type="button" class="btn-link" id="sDraftSave">임시 저장</button>
-          <button type="button" class="btn-link" id="sDraftClear">초안 비우기</button>
-        </span>
-      </div>
-
-      <fieldset class="fset">
-        <legend>기본 정보</legend>
-        <div class="field">
-          <label for="sTitle">제목 <em>*</em> <span class="count" id="sTitleCount">0/40</span></label>
-          <input id="sTitle" type="text" maxlength="40" placeholder="예: 별님 도넛 가게" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="sSlug">슬러그 <em>*</em> <button type="button" class="btn-link" id="sSlugAuto">제목에서 만들기</button></label>
-          <input id="sSlug" type="text" maxlength="30" placeholder="my-game" autocomplete="off" spellcheck="false">
-          <p class="hint">영문 소문자·숫자·하이픈 2~30자 · 주소는 /dd-games/?booth=&lt;슬러그&gt;</p>
-        </div>
-        <div class="field">
-          <label for="sTagline">한 줄 소개 <em>*</em> <span class="count" id="sTaglineCount">0/80</span></label>
-          <input id="sTagline" type="text" maxlength="80" placeholder="목록과 오락기 미리보기에 보여요 (2~80자, 주소 금지)" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="sDesc">상세 설명 <em>*</em> <span class="count" id="sDescCount">0/2000</span></label>
-          <textarea id="sDesc" rows="4" maxlength="2000" placeholder="어떤 게임인지, 무엇이 재미있는지 50자 이상 적어 주세요"></textarea>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="sGenre">장르(층) <em>*</em></label>
-            <select id="sGenre"></select>
-          </div>
-          <div class="field">
-            <label for="sTags">태그 <em>*</em></label>
-            <input id="sTags" type="text" placeholder="한판승부, 타이밍 (1~5개, 쉼표로 구분)" autocomplete="off">
-          </div>
-        </div>
-        <div class="field">
-          <label for="sControls">조작법 <em>*</em> <span class="count" id="sControlsCount">0/200</span></label>
-          <input id="sControls" type="text" maxlength="200" placeholder="예: 탭으로 점프, 길게 눌러 차지" autocomplete="off">
-        </div>
-      </fieldset>
-
-      <fieldset class="fset">
-        <legend>플레이 방식</legend>
-        <div class="radio-row">
-          <label class="chk"><input type="radio" name="sHost" value="external" checked> 외부 URL</label>
-          <label class="chk"><input type="radio" name="sHost" value="snapshot"> 파일 업로드 (단일 HTML · zip)</label>
-        </div>
-        <div class="field" id="sUrlRow">
-          <label for="sUrl">플레이 URL <em>*</em></label>
-          <input id="sUrl" type="url" inputmode="url" placeholder="https://..." autocomplete="off" spellcheck="false">
-          <p class="hint">https:// 만 · 로컬·IP·사설 주소 금지</p>
-        </div>
-        <div class="field" id="sFileRow" hidden>
-          <label for="sFile">게임 파일 <em>*</em></label>
-          <label class="file-btn">
-            <input id="sFile" type="file" accept=".html,.htm,.zip,text/html,application/zip">
-            <span>파일 선택</span>
-          </label>
-          <p class="hint">단일 index.html ≤ 2MB 또는 zip ≤ 20MB (루트에 index.html · 서버 코드·node_modules 금지) · <span id="sFileState">선택 안 됨</span></p>
-        </div>
-      </fieldset>
-
-      <fieldset class="fset">
-        <legend>커버 이미지 3종 <em>*</em></legend>
-        <p class="hint">PNG/JPG/WebP · 각 500KB 이하 · 가로 커버는 미리보기와 목록에, 세로 커버는 오락기 화면 포스터에 쓰여요</p>
-        <div class="cover-grid">
-          <div class="field cov-field">
-            <label for="cLand">가로 1280×720 <em>*</em></label>
-            <label class="file-btn"><input id="cLand" type="file" accept="image/png,image/jpeg,image/webp"><span>선택</span></label>
-            <span class="cov-state" id="cLandState">선택 안 됨</span>
-          </div>
-          <div class="field cov-field">
-            <label for="cSquare">정사각 1024×1024 <em>*</em></label>
-            <label class="file-btn"><input id="cSquare" type="file" accept="image/png,image/jpeg,image/webp"><span>선택</span></label>
-            <span class="cov-state" id="cSquareState">선택 안 됨</span>
-          </div>
-          <div class="field cov-field">
-            <label for="cPortrait">세로 1080×1620 <em>*</em></label>
-            <label class="file-btn"><input id="cPortrait" type="file" accept="image/png,image/jpeg,image/webp"><span>선택</span></label>
-            <span class="cov-state" id="cPortraitState">선택 안 됨</span>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset class="fset">
-        <legend>제작 정보</legend>
-        <div class="field">
-          <label>AI 도구 태그 <em>*</em> <span class="muted">— 정직하게 표기해요 (허위 시 반려)</span></label>
-          <div class="chk-grid" id="sAiList"></div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="sCreator">제작자 표시명 <em>*</em></label>
-            <input id="sCreator" type="text" maxlength="24" placeholder="닉네임·스튜디오명 (1~24자)" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="sEmail">연락 이메일 <span class="muted">(선택)</span></label>
-            <input id="sEmail" type="email" placeholder="심사 결과 통보에만 사용 · 비공개 · 90일 후 파기" autocomplete="off">
-          </div>
-        </div>
-        <div class="field">
-          <label>연령 등급 <em>*</em></label>
-          <div class="radio-row">
-            <label class="chk"><input type="radio" name="sAge" value="all" checked> 전체이용가</label>
-            <label class="chk"><input type="radio" name="sAge" value="12"> 12세 이상</label>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset class="fset">
-        <legend>저작권·규정 확인 <em>*</em> (5가지 모두 체크)</legend>
-        <div class="chk-col" id="sRightList"></div>
-      </fieldset>
-
-      <fieldset class="fset fset-consent">
-        <legend>리뷰 쇼츠·오락기 미리보기 제작·게재 동의 <span class="muted">(선택 · 권장)</span></legend>
-        <label class="chk chk-row"><input type="checkbox" id="sReviewConsent"> <span>승인 시 자동 QA가 녹화한 실플레이 클립·스크린샷·QA 점수·한줄평을 <b>로댕동</b> 유튜브 쇼츠/티스토리·DD 게임즈 오락실 오락기의 프리뷰 영상으로 제작·게재하는 것에 동의합니다.</span></label>
-        <p class="hint">동의한 게임만 자동 QA가 15~30초 실플레이 클립을 녹화해 오락기 미리보기 영상으로 연결해요(QA-11). 미동의도 입점은 가능하지만 리뷰·클립 녹화는 제외돼요. 동의는 상태 페이지에서 언제든 철회할 수 있어요.</p>
-      </fieldset>
-
-      <div class="qa-note">
-        <strong>자동 QA 안내</strong>
-        <span>제출하면 ① 모바일 390×844 부팅 ② 콘솔 에러 0 ③ 첫 로딩 용량·시간 ④ 외부 요청·트래커 ⑤ 팝업·이탈 시도 ⑥ iframe sandbox 호환을 자동 점검하고 0~100점 QA 점수 카드를 만들어요. 하드 실패는 보완 요청, 통과하면 사람 심사 후 장르 층 오락기로 입점해요.</span>
-      </div>
-
-      <div class="submit-footer">
-        <span class="muted">제출물의 권리·책임은 제작자에게 있어요 · 무료·비독점</span>
-        <button class="btn btn-primary" id="sSubmit" type="submit">제출하기</button>
-      </div>
-    </form>
   </div>
 </section>
 

@@ -1,9 +1,31 @@
 # DD 게임즈 — 90년대 오락실 층별 복도 (C안 · v0.3.0)
 
 > AI로 만든 HTML5 게임이 **1F 로비 + 2F~7F 장르 층의 정면 2D 횡스크롤 복도**에 인기순으로 진열되는 한국어 웹게임 플랫폼.
-> 라이브: https://mhsssshin.github.io/dd-games/
+> 라이브(대표, 2027-01-02 저녁~): https://ddgames-kr.pages.dev/ — Cloudflare Pages `ddgames-kr` Direct Upload · 미러: https://mhsssshin.github.io/dd-games/ (둘 다 유지)
+> 배포: `work/dd-games-pages-upload/`에 `index.html`·`assets/`만 복사(`data/` 없음) → `CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" CLOUDFLARE_ACCOUNT_ID=739f380eba4510bf661bffe07f465779 wrangler pages deploy . --project-name ddgames-kr --branch main`
 
 기준 컨셉: `work/dd-games-concepts/concept-c-2d-sidescroll-v2.png` (2027-01-02 MH가 최종 공간 구조로 확정)
+
+
+## 2027-01-02 밤 패치 — 실DB 전환 (개발자 센터 · 관리자 심사함 · 자동 QA 파이프라인)
+
+> **MH 결정(A안, 20:28 KST): 기존 시드 8종은 전부 빼고 「빈 오락실」에서 시작** — 첫 게임부터 직접 신청 → 자동 QA → 승인 흐름으로 입점.
+> `data/seed.json`·`src/submit.ts`(프로토타입 투고 폼)는 삭제. 오락실 본체는 **Supabase `dd_games`(status=live) + `v_dd_game_metrics` + `dd_reviews` 를 매 로드마다 실시간**으로 읽는다.
+
+- **Supabase 실DB (`supabase/010_dd_pipeline.sql`, 2027-01-02 적용 완료 · `rodangdong-games`)** — 기존 `leaderboards`·`game_feedback` 무수정, 전부 `dd_` 접두사:
+  - 테이블 6: `dd_games`(승인 라이브 메타) · `dd_submissions`(신청 큐: pending→qa_running→qa_passed|qa_failed→approved|rejected) · `dd_qa_runs`(자동 QA 실측) · `dd_play_events`(start/end/ping, 익명 허용) · `dd_reviews`(로그인 유저 별점·한줄평) · `dd_admins`(`junsia694@gmail.com`)
+  - 뷰 `v_dd_game_metrics`: `plays_total` · `unique_players` · `avg_duration_sec` · `rating_avg` · `rating_count` · `plays_today` (+`plays_7d`, `last_played_at`) — 라이브 게임만 노출
+  - RPC 2: `dd_review_submission(submission_id, decision, reason)`(관리자 승인/반려 · **승인은 dd_qa_runs.passed=true 기록 필수**, 승인 시 `dd_games` upsert + `DD-YYYY-NNNN` 인증번호) · `dd_attach_qa_run(submission_id, result)`(QA 결과 적재 + 신청 상태 갱신)
+  - RLS: 공개는 라이브 게임·리뷰·지표 읽기 + `dd_play_events` INSERT(익명), 개발자는 본인 `dd_submissions`(INSERT/SELECT/UPDATE-pending)·본인 `dd_qa_runs` SELECT, 관리자(`dd_is_admin()`)는 전체 + RPC.
+- **개발자 센터 (`#dev` · `src/dev.ts`)**: 내 메뉴 → 개발자 센터(또는 헤더 `+ 게임 올리기`, 빈 오락실 CTA). 미로그인 시 Google 로그인 게이트.
+  - 내 게임 지표 카드: 총 플레이 / 오늘 플레이 / 고유 플레이어 / 평균 플레이타임(초·분) / 평균 별점 / 최신 자동 QA 점수 + FPS 평균·콘솔 에러·로드 ms·모바일 대응·방향
+  - 신청 내역: 상태 배지(심사 대기·QA 통과·QA 실패·반려+사유·라이브)
+  - 새 게임 신청 폼 → 실제 `dd_submissions` INSERT (제목·슬러그·한 줄 소개·장르·권장 방향·플레이 URL·포스터 URL·설명·조작법·태그·AI 도구·제작자·유튜브 리뷰 동의)
+- **관리자 심사함 (`#admin` · `src/admin.ts`)**: `junsia694@gmail.com` + `dd_admins` 확인 시에만. 신청 목록 + 자동 QA 리포트(점수·FPS·콘솔 에러·로드·모바일·방향·JSON 상세) → **승인(라이브 입점) / 반려(사유 필수)** → `dd_review_submission` RPC.
+- **오락실 본체 (`src/main.ts`·`src/db.ts`)**: `loadLiveSeed()` 가 `dd_games?status=eq.live` + `v_dd_game_metrics` + `dd_reviews` 를 읽어 `Game[]` 으로 변환(포스터·커버 없으면 제목 이니셜 SVG 플레이스홀더). `바로 플레이` 열기/닫기 시 `dd_play_events` 에 `start` / `end(duration_sec)` 실측 기록(페이지 이탈 시 keepalive). 별점·한줄평은 로그인 유저가 `dd_reviews` 에 INSERT.
+- **빈 오락실 UI**: 1F 로비는 사장님 카운터·릴레이 PC·엘리베이터·캐릭터 그대로 살아 있고, TOP 3 자리에 `첫 번째 입점 게임을 기다리고 있어요 / + 개발자 센터에서 신청하기` 배너. 2F~7F 빈 층 배너 `+ 이 장르 첫 게임 신청하기`(장르 미리 선택). 목록·게시판 빈 상태 카드 + `+ 게임 신청하기`, HOT 티커 `아직 입점 게임이 없어요 · 첫 게임을 신청해 보세요!`.
+- **자동 QA (`scripts/auto_qa.py`)**: Playwright 로 데스크톱 1280×720 + 모바일 390×844(DPR2·터치) 실측 → HTTP 200 · load_ms · 콘솔/페이지 에러 · FPS(rAF 2.5s) · 방향(가장 큰 canvas 비율) → 0~100 점수·통과 판정 JSON. `--sql-out`(SQL Editor 용 INSERT/UPDATE), `--post`(RPC `dd_attach_qa_run`).
+- **검증**: `work/dd-games-hall/e2e/pipeline_e2e.py` **40/40 PASS** (실제 빈 DB 상태 16 + 목 세션 개발자/관리자/플레이 이벤트 24) · 콘솔 에러 0. 결과 `work/dd-games-hall/pipeline-e2e-result.json`.
 
 ## 2027-01-02 저녁 패치 — 광고 타이틀·메타 + 가로 전용 게임 방향 대응
 
@@ -66,7 +88,6 @@ assets/app.js               esbuild 번들 (src/main.ts → IIFE, es2019, minify
 assets/hall/                cabinet_shell · lobby_counter · relay_pc · elevator_doors · arch_sign · wall/ceiling/floor 타일 + posters/<slug>-crt.webp + chars/<set>_<front|walkN|back>.webp
 assets/covers/              640px 가로 커버 (목록·프리뷰 카드 폴백)
 assets/logo/                뱅갈 네이비 마크·파비콘·OG
-data/seed.json              시드 8종 (v2 배치 필드 포함 그대로 유지)
 src/chars.ts                손그림 치비 캐릭터 스프라이트 정의(CHAR_SETS·NPC_KEYS) · 걷기 프레임 인덱스 · drawCharSprite
 src/hall/constants.ts       FLOORS(1F 로비 + 2F~7F) · 스프라이트 실측 사각형 · 설정
 src/hall/place.ts           rank_score · 층별 인기순 배치 · TOP 3 명예의 전당 (?stress=1000 → 2F 한 층)
@@ -78,14 +99,18 @@ src/hall/stress.ts          ?stress=N 더미 게임 생성기
 src/auth.ts                 Supabase Auth Google OAuth 경량 클라이언트(미설정 시 안내 모달)
 src/personal.ts             내 메뉴(계정·최근 플레이·맞춤 추천)
 src/ui.ts                   목록·게시판·상세 시트·한줄평·릴레이 모달·플레이 오버레이
-src/submit.ts               투고 폼
+src/db.ts                   Supabase REST 클라이언트(라이브 로드·플레이 이벤트·신청·심사·리뷰)
+src/dev.ts                  개발자 센터(#dev) — 지표 대시보드·신청 내역·새 게임 신청 폼
+src/admin.ts                관리자 심사함(#admin) — QA 리포트·승인/반려
+src/dom.ts                  공통 DOM 헬퍼(el·상태 배지)
 src/main.ts                 부트·배치·딥링크·window.__DD 훅(ui·hall·submit·personal·placed·floors)
 scripts/build.mjs           esbuild 번들
 scripts/process_hall_art.py images CLI 원본 → 알파 WebP 스프라이트·타일·실측 메타(work/dd-games-hall/art-meta.json)
 scripts/process_char_art.py characters 원본(work/dd-games-hall/chars_raw) → 알파 WebP 캐릭터 27장(work/dd-games-hall/chars-meta.json)
 scripts/process_crt_posters.py 가로 커버(assets/covers) → CRT 비율 무잘림 포스터 <slug>-crt.webp 8장
 scripts/process_logo.py     로고 B안(뱅갈 네이비) → 마크·파비콘·앱아이콘·OG
-supabase/                   v1 스키마·시드 SQL (J3 실연동 예정)
+supabase/                   실적용 스키마 010_dd_pipeline.sql (001/002 는 미적용 프로토타입안 기록)
+scripts/auto_qa.py          자동 QA 러너 (Playwright 실측 → 점수·JSON·SQL·RPC)
 ```
 
 ## 빌드 · 아트
@@ -106,6 +131,7 @@ python3 scripts/process_crt_posters.py        # CRT 포스터 재합성 (원본:
 
 ## 다음 단계
 
-- **J3 Supabase 실연동**: `supabase/001_dd_games_schema.sql` RPC 로 게임·평점·한줄평·투고를 라이브 데이터로(현재 프로토타입은 시드 + localStorage).
+- **자동 QA 자동화**: 신청(`pending`) → GitHub Actions/크론이 `scripts/auto_qa.py --post`(관리자·서비스 토큰)로 QA 적재 → 관리자 심사함에서 승인.
+- **게임별 SEO 페이지 `/g/{slug}/`**: 라이브 게임 텍스트 페이지 자동 생성(애드센스·검색 유입 대비).
 - **J4 QA mp4 클립**: 자동 QA 의 15~30초 실플레이 클립을 `preview_clip_url` 로 연결 → `PreviewVideoManager` 가 캐비닛 프리뷰 카드에서 재생.
 - 남은 폴리시: 마퀴/아치 폰트 다양화, 층별 벽 장식(포스터·시계) 소품, 캐비닛 탭 시 자동 스크롤 애니메이션 미세 조정.

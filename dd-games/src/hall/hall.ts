@@ -21,6 +21,8 @@ export interface HallCallbacks {
   onRelay(): void;
   onBoard(): void;
   onSubmitGenre(genre: string): void;
+  /** 빈 오락실(1F 로비 TOP 3 배너 CTA) → 개발자 센터 신청 폼 */
+  onOpenDev(): void;
   onFloorChange?(floor: FloorDef): void;
   onReady(): void;
 }
@@ -299,15 +301,24 @@ export class Hall {
       items.push({ kind: 'relay', key: 'relay', x, y: base - ph, w: pw, h: ph });
       x += pw + 54 * k;
       const topStart = x;
-      this.top3.forEach((hg, i) => {
-        const it: FloorItem = { kind: 'top3', key: hg.game.slug, x, y: base - t3H, w: t3W, h: t3H, game: hg, rank: i + 1 };
-        items.push(it); cabinets.push(it);
-        x += t3W + 18 * k;
-      });
-      const topEnd = x - 18 * k;
       const archW3 = oW * 1.5;
       const archH3 = archW3 / ARCH.aspect;
-      arches.push({ cx: (topStart + topEnd) / 2, y: base - t3H - archH3 * 0.94, w: archW3, h: archH3, text: '명예의 전당 TOP 3', color: '#D08412' });
+      if (this.top3.length === 0) {
+        // 0개 빈 오락실: TOP 3 자리에 「첫 번째 입점 게임을 기다리고 있어요」 배너 (사장님 카운터·릴레이 PC·엘리베이터는 그대로)
+        const bw = clamp(this.W - 44, 290, 430);
+        const bh = 208 * k;
+        items.push({ kind: 'banner', key: 'lobby', x, y: base - bh - 4 * k, w: bw, h: bh });
+        arches.push({ cx: x + bw / 2, y: base - bh - 4 * k - archH3 * 0.94, w: archW3, h: archH3, text: '명예의 전당 TOP 3', color: '#D08412' });
+        x += bw;
+      } else {
+        this.top3.forEach((hg, i) => {
+          const it: FloorItem = { kind: 'top3', key: hg.game.slug, x, y: base - t3H, w: t3W, h: t3H, game: hg, rank: i + 1 };
+          items.push(it); cabinets.push(it);
+          x += t3W + 18 * k;
+        });
+        const topEnd = x - 18 * k;
+        arches.push({ cx: (topStart + topEnd) / 2, y: base - t3H - archH3 * 0.94, w: archW3, h: archH3, text: '명예의 전당 TOP 3', color: '#D08412' });
+      }
       x += 38 * k;
       const ew = 196 * k, eh = ew / ELEV.aspect;
       items.push({ kind: 'elevator', key: 'elevator', x, y: base - eh, w: ew, h: eh });
@@ -658,8 +669,10 @@ export class Hall {
     }
     if (hit.kind === 'elevator') { guardCanvasTapClickThrough(); this.openElevator(); return; }
     if (hit.kind === 'cta') {
-      const f = this.floor;
-      if (f.genre) { guardCanvasTapClickThrough(); this.cb.onSubmitGenre(f.genre); }
+      guardCanvasTapClickThrough();
+      if (hit.key === 'lobby') { this.cb.onOpenDev(); return; }
+      const f = FLOOR_BY_ID[hit.key as FloorId];
+      if (f && f.genre) this.cb.onSubmitGenre(f.genre);
     }
   }
 
@@ -1065,7 +1078,10 @@ export class Hall {
       const real = STRESS_POSTER_SLUGS[((idx % STRESS_POSTER_SLUGS.length) + STRESS_POSTER_SLUGS.length) % STRESS_POSTER_SLUGS.length];
       return `${HALL_ASSETS.posters}${real}-crt.webp?g=${idx + 1}`;
     }
-    return `${HALL_ASSETS.posters}${slug}-crt.webp`;
+    // 실DB 게임: 신청 시 받은 poster_url(또는 커버·플레이스홀더 SVG)을 그대로 CRT 화면에 합성한다
+    if (g.preview_poster_url) return g.preview_poster_url;
+    if (g.cover) return g.cover;
+    return '';
   }
 
   // ---------------------------------------------------------------- ceiling
@@ -1219,46 +1235,61 @@ export class Hall {
   }
 
   private drawBanner(ctx: CanvasRenderingContext2D, it: FloorItem, x: number, y: number) {
-    const f = this.floor;
+    const isLobby = it.key === 'lobby';
+    const f = isLobby ? FLOOR_BY_ID.lobby : this.floor;
     const k = this.k;
     const w = it.w, h = it.h;
+    const main = isLobby ? '#D08412' : f.color;
+    const dark = isLobby ? '#8A5A0E' : f.dark;
+    const soft = isLobby ? '#FBF0D2' : f.soft;
+    const title = isLobby ? '첫 번째 입점 게임을 기다리고 있어요' : `${f.code} ${f.name} 층은 아직 비어 있어요`;
+    const sub = isLobby ? '신청 → 자동 QA → 승인을 거쳐 이 자리에 오락기가 놓여요' : `${f.name} 장르의 첫 번째 오락기를 기다리는 중`;
+    const cta = isLobby ? '+ 개발자 센터에서 신청하기' : '+ 이 장르 첫 게임 신청하기';
     ctx.save();
     ctx.shadowColor = 'rgba(70,45,20,0.28)';
     ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
     const g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, '#FFF8E9'); g.addColorStop(1, f.soft);
+    g.addColorStop(0, '#FFF8E9'); g.addColorStop(1, soft);
     roundRect(ctx, x, y, w, h, 26 * k);
     ctx.fillStyle = g; ctx.fill();
     ctx.restore();
     roundRect(ctx, x, y, w, h, 26 * k);
-    ctx.strokeStyle = f.color; ctx.lineWidth = 3; ctx.setLineDash([10 * k, 7 * k]); ctx.stroke();
+    ctx.strokeStyle = main; ctx.lineWidth = 3; ctx.setLineDash([10 * k, 7 * k]); ctx.stroke();
     ctx.setLineDash([]);
-    // 아치 장식(작게)
-    const aw = 150 * k, ah = aw / ARCH.aspect;
-    ctx.drawImage(this.imgs.arch, x + (w - aw) / 2, y - ah * 0.42, aw, ah);
-    this.drawFitText(ctx, f.en, x + w / 2, y - ah * 0.42 + ah * (ARCH.text.y + ARCH.text.h / 2), aw * ARCH.text.w * 0.92, ah * ARCH.text.h * 0.46, f.color);
-    // 안내 문구
+    // 아치 장식(작게) — 로비는 arches[] 가 위에 따로 그린다
+    if (!isLobby) {
+      const aw = 150 * k, ah = aw / ARCH.aspect;
+      ctx.drawImage(this.imgs.arch, x + (w - aw) / 2, y - ah * 0.42, aw, ah);
+      this.drawFitText(ctx, f.en, x + w / 2, y - ah * 0.42 + ah * (ARCH.text.y + ARCH.text.h / 2), aw * ARCH.text.w * 0.92, ah * ARCH.text.h * 0.46, f.color);
+    }
+    // 안내 문구 — 폭에 맞춰 자동 축소
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const fitFont = (text: string, weight: number, base: number, maxW: number) => {
+      let size = Math.max(10, Math.round(base));
+      ctx.font = `${weight} ${size}px ${FONT_STACK}`;
+      const tw = ctx.measureText(text).width || 1;
+      if (tw > maxW) { size = Math.max(10, Math.floor(size * maxW / tw)); ctx.font = `${weight} ${size}px ${FONT_STACK}`; }
+    };
     ctx.fillStyle = '#4C3A2C';
-    ctx.font = `900 ${Math.round(Math.min(21 * k, w * 0.052))}px ${FONT_STACK}`;
-    ctx.fillText(`${f.code} ${f.name} 층은 아직 비어 있어요`, x + w / 2, y + h * 0.30);
+    fitFont(title, 900, Math.min(21 * k, w * 0.058), w * 0.86);
+    ctx.fillText(title, x + w / 2, y + h * 0.29);
     ctx.fillStyle = '#6B5848';
-    ctx.font = `700 ${Math.round(Math.min(13.5 * k, w * 0.036))}px ${FONT_STACK}`;
-    ctx.fillText(`${f.name} 장르의 첫 번째 오락기를 기다리는 중`, x + w / 2, y + h * 0.47);
+    fitFont(sub, 700, Math.min(13.5 * k, w * 0.038), w * 0.88);
+    ctx.fillText(sub, x + w / 2, y + h * 0.46);
     // CTA 버튼
-    const bw = w * 0.72, bh = Math.max(40, h * 0.22), bx = x + (w - bw) / 2, by = y + h * 0.64;
+    const bw = w * 0.82, bh = Math.max(40, h * 0.23), bx = x + (w - bw) / 2, by = y + h * 0.63;
     ctx.save();
-    ctx.shadowColor = hexA(f.color, 0.45); ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+    ctx.shadowColor = hexA(main, 0.45); ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
     roundRect(ctx, bx, by, bw, bh, bh / 2);
     const bg = ctx.createLinearGradient(0, by, 0, by + bh);
-    bg.addColorStop(0, hexA(f.color, 0.95)); bg.addColorStop(1, f.dark);
+    bg.addColorStop(0, hexA(main, 0.96)); bg.addColorStop(1, dark);
     ctx.fillStyle = bg; ctx.fill();
     ctx.restore();
     ctx.fillStyle = '#FFF8EC';
-    ctx.font = `900 ${Math.round(Math.min(16 * k, bh * 0.42))}px ${FONT_STACK}`;
+    fitFont(cta, 900, Math.min(16 * k, bh * 0.42), bw * 0.9);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('+ 이 장르 첫 게임 올리기', bx + bw / 2, by + bh / 2 + 0.5);
-    this.objRects.push({ kind: 'cta', key: f.id, x0: x, y0: y, x1: x + w, y1: y + h });
+    ctx.fillText(cta, bx + bw / 2, by + bh / 2 + 0.5);
+    this.objRects.push({ kind: 'cta', key: it.key, x0: x, y0: y, x1: x + w, y1: y + h });
     this.dc();
   }
 

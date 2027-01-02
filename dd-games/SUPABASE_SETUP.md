@@ -1,5 +1,7 @@
 # DD 게임즈 — Supabase 스키마 적용 안내 (T1a)
 
+> **2027-01-02 밤 갱신 — 실DB 적용 완료.** 이 문서 아래의 `001_dd_games_schema.sql`·`002_seed_games.sql` 은 프로토타입안(미적용 기록)이며, **실제 운영 DB에는 `supabase/010_dd_pipeline.sql` 이 적용됐다**(테이블 `dd_games`·`dd_submissions`·`dd_qa_runs`·`dd_play_events`·`dd_reviews`·`dd_admins` · 뷰 `v_dd_game_metrics` · RPC `dd_review_submission`·`dd_attach_qa_run` · RLS 16정책). 기존 `leaderboards`·`game_feedback` 무변경. 시드 8종은 넣지 않았다 — 빈 오락실(0개)에서 시작.
+>
 > **상태: 준비 완료 · 운영 DB 미적용.** 이 문서와 SQL 2개는 *적용 전 마이그레이션 파일*이다.
 > 2027-01-02 T1a 작업에서는 운영 Supabase(`rodangdong-games`)에 DDL을 실행하지 않았다.
 > 광장 프로토타입(`/dd-games/`)은 DB 없이 로컬 JSON 시드(`data/seed.json`)로 100% 동작한다.

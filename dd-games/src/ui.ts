@@ -18,12 +18,23 @@ export interface PlacementInfo {
   isTop3: boolean;
 }
 
+export type ViewName = 'plaza' | 'list' | 'dev' | 'admin';
+
 export interface UIHost {
   refreshPlazaSize(): void;
-  onViewChange?(view: 'plaza' | 'list'): void;
+  onViewChange?(view: ViewName): void;
   focusGame?(slug: string): void;
   logPlay?(slug: string, source: string): void;
   placement?(slug: string): PlacementInfo | null;
+  /** 바로 플레이 열기/닫기 → dd_play_events start/end 실측 */
+  onPlayStart?(slug: string, source: string): void;
+  onPlayEnd?(slug: string): void;
+  /** 빈 오락실 CTA · 헤더 '게임 올리기' → 개발자 센터 */
+  openDev?(genre?: string): void;
+  /** 별점·한줄평 저장 (로그인 유저 → dd_reviews) */
+  submitReview?(slug: string, rating: number, tags: string[], comment: string): Promise<{ ok: boolean; error?: string }>;
+  /** 리뷰 저장 후 라이브 데이터 재로드 */
+  onReviewSaved?(slug: string): void;
 }
 
 const LS_VIEW = 'dd_view_v1';
@@ -57,7 +68,7 @@ export class UI {
   hot: HotEntry[];
   hotSlug = '';
   nowMs: number;
-  view: 'plaza' | 'list' = 'plaza';
+  view: ViewName = 'plaza';
   sort: 'hot' | 'new' | 'rating' | 'all' = 'hot';
   genre = 'all';
   currentSlug = '';
@@ -82,19 +93,35 @@ export class UI {
     return this.games.find((g) => g.slug === slug);
   }
 
+  /** 리뷰 저장 등으로 라이브 데이터 재로드 후 화면 갱신 */
+  reloadData(seed: SeedData) {
+    this.seed = seed;
+    this.games = [...seed.games];
+    this.hot = computeHot(this.games, seed.hot_weights);
+    this.hotSlug = hotGameSlug(this.games, seed.hot_weights);
+    this.nowMs = new Date(seed.generated_at).getTime() || Date.now();
+    this.localReviews = [];
+    this.buildMirrors();
+    this.renderStatic();
+    if (this.view === 'list') this.renderList();
+    if (this.currentSlug && this.game(this.currentSlug)) this.openBooth(this.currentSlug);
+  }
+
   init() {
     document.querySelectorAll<HTMLButtonElement>('.seg-btn').forEach((b) => {
       b.addEventListener('click', () => this.setView(b.dataset.view as 'plaza' | 'list'));
     });
     q('#boardChip').addEventListener('click', () => this.openBoard());
-    q('#hotTicker').addEventListener('click', () => this.focusOrOpen(this.hotSlug));
+    q('#hotTicker').addEventListener('click', () => {
+      if (!this.games.length) { this.host.openDev?.(); return; }
+      this.focusOrOpen(this.hotSlug);
+    });
 
     document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => {
       b.addEventListener('click', () => {
         const target = b.dataset.close;
         if (target === 'sheet') this.closeBooth();
         else if (target === 'board') this.closeModal('#boardModal');
-        else if (target === 'submit') this.closeModal('#submitModal');
         else if (target === 'relay') this.closeModal('#relayModal');
         else if (target === 'personal') this.closeModal('#personalModal');
         else if (target === 'auth') this.closeModal('#authModal');
@@ -114,7 +141,6 @@ export class UI {
         if (!q('#boothSheet').hidden) { this.closeBooth(); return; }
         if (!q('#authModal').hidden) { this.closeModal('#authModal'); return; }
         if (!q('#personalModal').hidden) { this.closeModal('#personalModal'); return; }
-        if (!q('#submitModal').hidden) { this.closeModal('#submitModal'); return; }
         if (!q('#relayModal').hidden) { this.closeModal('#relayModal'); return; }
         if (!q('#elevatorModal').hidden) { this.closeModal('#elevatorModal'); return; }
         if (!q('#boardModal').hidden) { this.closeModal('#boardModal'); }
@@ -144,12 +170,18 @@ export class UI {
 
   // ------------------------------------------------------------ static bits
   private renderStatic() {
+    const tickerName = q('#tickerName');
+    const chipText = document.getElementById('boardChipText');
+    if (!this.games.length) {
+      tickerName.textContent = '아직 입점 게임이 없어요 · 첫 게임을 신청해 보세요!';
+      if (chipText) chipText.textContent = '게시판 · 아직 입점 게임이 없어요';
+      return;
+    }
     const top = this.hot[0] ? this.hot[0].game : this.game(this.hotSlug);
     if (top) {
       const tg = this.game(top.slug) ?? top;
-      q('#tickerName').textContent = `${tg.title} ★${tg.stats.rating.toFixed(1)} · 오늘 ${tg.stats.plays_1d}판`;
+      tickerName.textContent = `${tg.title} ★${tg.stats.rating.toFixed(1)} · 오늘 ${tg.stats.plays_1d}판`;
     }
-    const chipText = document.getElementById('boardChipText');
     if (chipText) chipText.textContent = `게시판 · 오늘 HOT ${top ? top.short : ''}`;
   }
 
@@ -173,16 +205,21 @@ export class UI {
   }
 
   // ------------------------------------------------------------ view toggle
-  setView(v: 'plaza' | 'list', save = true) {
+  setView(v: ViewName, save = true) {
     this.view = v;
-    if (save) localStorage.setItem(LS_VIEW, v);
+    if (save && (v === 'plaza' || v === 'list')) localStorage.setItem(LS_VIEW, v);
+    const plazaLike = v === 'plaza' || v === 'list';
     document.querySelectorAll<HTMLButtonElement>('.seg-btn').forEach((b) => {
-      const on = b.dataset.view === v;
+      const on = plazaLike && b.dataset.view === v;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     q('#viewPlaza').hidden = v !== 'plaza';
     q('#viewList').hidden = v !== 'list';
+    const dv = document.getElementById('viewDev');
+    if (dv) dv.hidden = v !== 'dev';
+    const av = document.getElementById('viewAdmin');
+    if (av) av.hidden = v !== 'admin';
     document.body.dataset.view = v;
     if (v === 'list') this.renderList();
     this.host.onViewChange?.(v);
@@ -240,7 +277,20 @@ export class UI {
 
     grid.textContent = '';
     const count = q('#listCount');
-    count.textContent = `${list.length}개 게임 · 인기순으로 2F~7F 장르 층 복도에 전시 · 평점·플레이 수는 프로토타입 데모 값`;
+    if (!this.games.length) {
+      count.textContent = '0개 게임 · 첫 번째 입점 게임을 기다리고 있어요';
+      const card = el('article', 'empty-card');
+      card.append(el('div', 'empty-emoji', '🕹️'));
+      card.append(el('h3', '', '아직 입점한 게임이 없어요'));
+      card.append(el('p', '', '개발자 센터에서 게임을 신청하면 자동 QA → 관리자 승인을 거쳐 장르 층 오락기로 입점해요. 첫 번째 오락기의 주인공이 되어 보세요!'));
+      const btn = el('button', 'btn btn-primary', '+ 게임 신청하기');
+      btn.type = 'button';
+      btn.addEventListener('click', () => this.host.openDev?.());
+      card.append(btn);
+      grid.append(card);
+      return;
+    }
+    count.textContent = `${list.length}개 게임 · 인기순으로 2F~7F 장르 층 복도에 전시`;
 
     for (const g of list) {
       const pl = this.host.placement?.(g.slug) ?? null;
@@ -288,6 +338,20 @@ export class UI {
     const modal = q('#boardModal');
     const body = q('#boardBody');
     body.textContent = '';
+
+    if (!this.games.length) {
+      const empty = el('div', 'empty-card');
+      empty.append(el('div', 'empty-emoji', '🕹️'));
+      empty.append(el('h3', '', '아직 오락실에 게임이 없어요'));
+      empty.append(el('p', '', '첫 번째 게임이 입점하면 오늘 HOT · 주간 TOP 3 · 신규 입점 · 최근 한마디가 여기에 쌓여요.'));
+      const btn = el('button', 'btn btn-primary', '+ 게임 신청하기');
+      btn.type = 'button';
+      btn.addEventListener('click', () => { this.closeModal('#boardModal'); this.host.openDev?.(); });
+      empty.append(btn);
+      body.append(empty);
+      this.openModal('#boardModal');
+      return;
+    }
 
     const section = (title: string, sub?: string) => {
       const sec = el('section', 'board-sec');
@@ -403,6 +467,10 @@ export class UI {
       info.append(badge, h3, tag, meta, btns);
       card.append(img, info);
       body.append(card);
+    } else {
+      const empty = el('div', 'relay-next');
+      empty.append(el('strong', '', '아직 릴레이 씨앗 게임이 없어요'), el('span', '', '개발자 센터에서 첫 번째 씨앗 게임을 신청하면 이곳에 계보가 시작돼요.'));
+      body.append(empty);
     }
 
     const note = el('div', 'relay-next');
@@ -415,7 +483,7 @@ export class UI {
     const goSubmit = el('button', 'btn btn-primary btn-sm', '+ 내 게임으로 새 씨앗 심기');
     goSubmit.addEventListener('click', () => {
       this.closeModal('#relayModal');
-      (document.getElementById('btnOpenSubmit') as HTMLButtonElement | null)?.click();
+      this.host.openDev?.();
     });
     actions.append(goSubmit);
     body.append(actions);
@@ -477,7 +545,7 @@ export class UI {
     const addMeta = (k: string, v: string) => { meta.append(el('dt', '', k), el('dd', '', v)); };
     addMeta('조작법', g.controls);
     addMeta('제작자', g.creator);
-    addMeta('입점', `${formatDate(g.live_at)} · ${g.certificate_no}`);
+    addMeta('입점', g.certificate_no ? `${formatDate(g.live_at)} · ${g.certificate_no}` : formatDate(g.live_at));
     addMeta('태그', g.tags.map((t) => '#' + t).join(' '));
 
     this.renderSheetReviews(g);
@@ -574,7 +642,24 @@ export class UI {
       const slug = this.currentSlug;
       const g = this.game(slug);
       if (!g) return;
-      const rec: LocalReview = { slug, rating: this.reviewSelection.rating, tags: [...this.reviewSelection.tags], comment, when: '방금' };
+      const rating = this.reviewSelection.rating;
+      const tags = [...this.reviewSelection.tags];
+      if (this.host.submitReview) {
+        const btn = (e.target as HTMLFormElement).querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        this.host.submitReview(slug, rating, tags, comment).then((res) => {
+          if (btn) btn.disabled = false;
+          if (!res.ok) { this.toast(res.error || '한줄평을 저장하지 못했어요'); return; }
+          this.resetReviewForm();
+          this.toast('한줄평을 남겼어요 — 고마워요!');
+          this.host.onReviewSaved?.(slug);
+        }).catch(() => {
+          if (btn) btn.disabled = false;
+          this.toast('한줄평을 저장하지 못했어요 — 잠시 후 다시 시도해 주세요');
+        });
+        return;
+      }
+      const rec: LocalReview = { slug, rating, tags, comment, when: '방금' };
       this.localReviews = this.localReviews.filter((r) => r.slug !== slug);
       this.localReviews.push(rec);
       try { localStorage.setItem(LS_REVIEWS, JSON.stringify(this.localReviews)); } catch { /* ignore */ }
@@ -585,7 +670,7 @@ export class UI {
       if (comment) g.reviews.unshift({ rating: rec.rating, text: comment, when: '방금' });
       this.resetReviewForm();
       this.openBooth(slug);
-      this.toast('한줄평을 남겼어요 — 고마워요! (이 브라우저에만 저장)');
+      this.toast('한줄평을 남겼어요 — 고마워요!');
     });
   }
 
@@ -596,9 +681,12 @@ export class UI {
   openPlay(slug: string, source = 'plaza') {
     const g = this.game(slug);
     if (!g) return;
+    const overlay0 = q('#playOverlay');
+    if (!overlay0.hidden && this.playSlug) this.host.onPlayEnd?.(this.playSlug);
     this.playSlug = slug;
     this.playOrientation = g.orientation ?? 'any';
     this.host.logPlay?.(slug, source);
+    this.host.onPlayStart?.(slug, source);
     this.closeBooth();
     const overlay = q('#playOverlay');
     q('#playTitle').textContent = g.title;
@@ -626,6 +714,8 @@ export class UI {
     q<HTMLIFrameElement>('#playFrame').src = 'about:blank';
     document.body.classList.remove('modal-open');
     this.exitPlayFullscreen();
+    if (this.playSlug) this.host.onPlayEnd?.(this.playSlug);
+    this.playSlug = '';
     this.host.refreshPlazaSize();
   }
 

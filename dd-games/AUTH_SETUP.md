@@ -1,6 +1,6 @@
 # DD 게임즈 — Google 로그인(Supabase Auth) 설정 5단계 체크리스트
 
-> 현재 상태(2027-01-02 저녁): **5단계 모두 완료 — 실연동 켜짐.** Google Cloud OAuth 클라이언트 `DD Games Web`(웹 애플리케이션, 리디렉션 URI `https://waevdbksckdgdnazmtkl.supabase.co/auth/v1/callback`) 생성 · Supabase `Authentication → Providers → Google` Enabled · Redirect URL `https://mhsssshin.github.io/dd-games/` 등록 · `src/auth.ts` 두 상수 채움 · 빌드·배포 완료.
+> 현재 상태(2027-01-02 저녁): **5단계 모두 완료 — 실연동 켜짐.** Google Cloud OAuth 클라이언트 `DD Games Web`(웹 애플리케이션, 리디렉션 URI `https://waevdbksckdgdnazmtkl.supabase.co/auth/v1/callback`) 생성 · Supabase `Authentication → Providers → Google` Enabled · Redirect URL `https://mhsssshin.github.io/dd-games/` + `https://ddgames-kr.pages.dev/`(2027-01-02 Cloudflare Pages 배포 시 추가) 등록 · `src/auth.ts` 두 상수 채움 · 빌드·배포 완료.
 > `GET /auth/v1/authorize?provider=google&redirect_to=https://mhsssshin.github.io/dd-games/` → **302 → accounts.google.com**. Client Secret 은 Supabase 대시보드에만 저장(문서·파일·저장소에 없음).
 > (아래 5단계는 기록용 체크리스트. `src/auth.ts` 두 값이 비어 있을 때만 「구글 로그인 연동 준비 중」 안내 모달이 뜬다.)
 >

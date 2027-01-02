@@ -64,6 +64,8 @@ export interface PersonalHost {
   openPlay(slug: string, source: string): void;
   focusGame(slug: string): void;
   toast(msg: string): void;
+  openView(view: 'dev' | 'admin'): void;
+  checkAdmin?(): Promise<boolean>;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -115,6 +117,7 @@ export class PersonalMenu {
   private seedNow: number;
   private session: AuthSession | null = null;
   private bound = false;
+  private admin = false;
 
   constructor(seed: SeedData, host: PersonalHost) {
     this.seed = seed;
@@ -130,10 +133,17 @@ export class PersonalMenu {
     this.host.auth.onAuthStateChange((s) => {
       this.session = s;
       this.updateHeader();
+      void this.refreshAdmin();
       if (this.isOpen()) this.render();
     });
-    this.host.auth.getSession().then((s) => { this.session = s; this.updateHeader(); if (this.isOpen()) this.render(); });
+    this.host.auth.getSession().then((s) => { this.session = s; this.updateHeader(); void this.refreshAdmin(); if (this.isOpen()) this.render(); });
     this.updateHeader();
+  }
+
+  private async refreshAdmin() {
+    if (!this.session) { this.admin = false; return; }
+    try { this.admin = this.host.checkAdmin ? await this.host.checkAdmin() : false; } catch { this.admin = false; }
+    if (this.isOpen()) this.render();
   }
 
   private isOpen(): boolean {
@@ -164,6 +174,16 @@ export class PersonalMenu {
     if (act === 'city' && slug) {
       this.close();
       this.host.focusGame(slug);
+      return;
+    }
+    if (act === 'dev') {
+      this.close();
+      this.host.openView('dev');
+      return;
+    }
+    if (act === 'admin') {
+      this.close();
+      this.host.openView('admin');
       return;
     }
   }
@@ -315,19 +335,34 @@ export class PersonalMenu {
     }
     body.append(acc);
 
+    // ---- 섹션 1.5: 개발자(개발자 센터 · 관리자 심사함)
+    const devSec = el('section', 'personal-sec personal-dev');
+    devSec.append(el('h3', 'personal-sec-title', '개발자'));
+    const devBtn = el('button', 'personal-link');
+    devBtn.type = 'button'; devBtn.dataset.act = 'dev';
+    devBtn.append(el('b', '', '개발자 센터'), el('span', '', '내 게임 지표 · 새 게임 신청 (심사 → 자동 QA → 입점)'));
+    devSec.append(devBtn);
+    if (this.admin) {
+      const admBtn = el('button', 'personal-link is-admin');
+      admBtn.type = 'button'; admBtn.dataset.act = 'admin';
+      admBtn.append(el('b', '', '관리자 심사함'), el('span', '', '신청 건 자동 QA 리포트 확인 · 승인 / 반려'));
+      devSec.append(admBtn);
+    }
+    body.append(devSec);
+
     // ---- 섹션 2: 최근 플레이 게임
     const recent = el('section', 'personal-sec');
     const rhead = el('div', 'personal-sec-head');
     rhead.append(el('h3', 'personal-sec-title', '최근 플레이 게임'), el('span', 'personal-sec-sub', '이 기기 기록'));
     recent.append(rhead);
     const plays = this.store.list().slice(0, RECENT_MAX_SHOWN);
-    if (!plays.length) {
+    const playGames = plays.filter((r) => bySlug.has(r.gameId));
+    if (!playGames.length) {
       recent.append(el('p', 'personal-empty', '아직 플레이 기록이 없어요 — 오락실에서 게임을 한 판 해 보세요!'));
     } else {
       const list = el('div', 'pcard-list');
-      for (const r of plays) {
-        const g = bySlug.get(r.gameId);
-        if (!g) continue;
+      for (const r of playGames) {
+        const g = bySlug.get(r.gameId)!;
         list.append(this.card(g, `${timeAgo(r.playedAt)} · ${r.count}회 플레이`, 'is-recent'));
       }
       recent.append(list);
@@ -340,7 +375,11 @@ export class PersonalMenu {
     rchead.append(el('h3', 'personal-sec-title', '맞춤 추천 게임'), el('span', 'personal-sec-sub', plays.length ? '최근 플레이 기준' : '인기순'));
     recSec.append(rchead);
     const recList = el('div', 'pcard-list');
-    for (const r of this.recommend()) recList.append(this.card(r.game, r.reason, 'is-reason'));
+    const recs = this.recommend();
+    if (!recs.length) {
+      recSec.append(el('p', 'personal-empty', '입점 게임이 생기면 최근 플레이를 바탕으로 취향에 맞춰 추천해 드려요.'));
+    }
+    for (const r of recs) recList.append(this.card(r.game, r.reason, 'is-reason'));
     recSec.append(recList);
     body.append(recSec);
   }
