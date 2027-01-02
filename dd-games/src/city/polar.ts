@@ -1,4 +1,4 @@
-// 방사형 도시 극좌표·순위·배치·빈 터(입주 대기) 계산 — PRD v2.0 §2.4·§3.1·§3.2
+// 방사형 도시 극좌표·순위·배치 계산 — PRD v2.0 §2.4·§3.1·§3.2
 import { Game } from '../types';
 import { CITY, SECTORS, SectorDef, SectorId, sectorForGenre } from './constants';
 
@@ -19,17 +19,6 @@ export interface PlacedGame {
   x: number;
   y: number;
   hotRank: number; // 전체 HOT(rank_score) 순위 1..
-}
-
-export interface VacantLot {
-  sector: SectorDef;
-  ring: number;
-  slotIndex: number;
-  radialAngle: number;
-  r: number;
-  theta: number;
-  x: number;
-  y: number;
 }
 
 export function ringRadius(k: number): number {
@@ -100,8 +89,10 @@ export function computeRankScores(games: Game[], nowMs: number): Map<string, Ran
 
 interface Placement { sector: SectorId; ring: number; radialAngle: number; rankInSector: number; slotIndex: number; rankScore: number; r: number; theta: number; x: number; y: number; }
 
-/** 인기순 동심원 배치 (PRD §3.2). 게임의 sector/genre 로 섹터를 정하고, rank_score 순으로 안쪽 링부터 채운다. */
-export function placeCity(games: Game[], nowMs: number): { placed: PlacedGame[]; vacant: VacantLot[] } {
+/** 인기순 동심원 배치 (PRD §3.2). 게임의 sector/genre 로 섹터를 정하고, rank_score 순으로 안쪽 링부터 채운다.
+ *  링이 꽉 차지 않으면(예: Ring 1 에 2개) 그 링에 들어온 게임 수만큼 사용 가능한 호를 균등 분배한다
+ *  (2개면 섹터 중심 ±12.75° — 간격이 넓어 커진 푯말이 서로 겹치지 않는다). 가운데 슬롯부터 우선 배정. */
+export function placeCity(games: Game[], nowMs: number): { placed: PlacedGame[] } {
   const scores = computeRankScores(games, nowMs);
   const bySector = new Map<SectorId, Game[]>();
   for (const s of SECTORS) bySector.set(s.id, []);
@@ -110,7 +101,6 @@ export function placeCity(games: Game[], nowMs: number): { placed: PlacedGame[];
     bySector.get(sec.id)!.push(g);
   }
   const placed: PlacedGame[] = [];
-  const occupied = new Set<string>();
   for (const sec of SECTORS) {
     const list = bySector.get(sec.id)!;
     list.sort((a, b) => {
@@ -121,48 +111,49 @@ export function placeCity(games: Game[], nowMs: number): { placed: PlacedGame[];
       if (da !== db) return da - db;
       return a.slug < b.slug ? -1 : 1;
     });
-    // 링별 슬롯 큐(가운데 우선 순서)
-    const queue: { ring: number; slotIndex: number }[] = [];
-    for (let k = 1; k <= CITY.MAX_RING; k++) {
-      for (const i of centerFirstOrder(ringCapacity(k))) queue.push({ ring: k, slotIndex: i });
+    let idx = 0;
+    for (let k = 1; k <= CITY.MAX_RING && idx < list.length; k++) {
+      const cap = ringCapacity(k);
+      const m = Math.min(cap, list.length - idx); // 이 링에 들어오는 게임 수
+      if (m <= 0) continue;
+      const r = ringRadius(k);
+      const usable = usableAngleDeg(r);
+      // m 슬롯 균등 배치(가운데 우선 순서)
+      const order = centerFirstOrder(m);
+      for (const i of order) {
+        if (idx >= list.length) break;
+        const g = list[idx];
+        const rank = idx + 1;
+        // m=2(한 섹터에 2개)면 호 양쪽으로 넓게(±0.3875·usable ≈ ±19.8°) 펼쳐 커진 푯말이 위아래로 겹치지 않게
+        const spread = m === 2 ? 1.55 : 1;
+        const theta = ((sec.center + ((i + 0.5) / m - 0.5) * usable * spread) % 360 + 360) % 360;
+        const w = polarToWorld(r, theta);
+        placed.push({
+          game: g, sector: sec, ring: k, radialAngle: Math.round(theta * 1000) / 1000,
+          rankScore: scores.get(g.slug)!.score, rankInSector: rank, slotIndex: i,
+          r, theta, x: w.x, y: w.y, hotRank: 0,
+        });
+        idx++;
+      }
     }
-    list.forEach((g, idx) => {
-      const rank = idx + 1;
-      let slot = queue[idx];
-      if (!slot) slot = { ring: CITY.MAX_RING, slotIndex: ringCapacity(CITY.MAX_RING) - 1 }; // 12링 초과분: 최외곽 압축
-      const r = ringRadius(slot.ring);
-      const theta = slotAngleDeg(sec.center, r, ringCapacity(slot.ring), slot.slotIndex);
+    // 12링 용량 초과분은 최외곽 마지막 슬롯에 겹쳐 배치(현재 시드에서는 미발생)
+    while (idx < list.length) {
+      const g = list[idx];
+      const k = CITY.MAX_RING;
+      const cap = ringCapacity(k);
+      const r = ringRadius(k);
+      const theta = slotAngleDeg(sec.center, r, cap, cap - 1);
       const w = polarToWorld(r, theta);
-      occupied.add(`${sec.id}:${slot.ring}:${slot.slotIndex}`);
       placed.push({
-        game: g, sector: sec, ring: slot.ring, radialAngle: Math.round(theta * 1000) / 1000,
-        rankScore: scores.get(g.slug)!.score, rankInSector: rank, slotIndex: slot.slotIndex,
+        game: g, sector: sec, ring: k, radialAngle: Math.round(theta * 1000) / 1000,
+        rankScore: scores.get(g.slug)!.score, rankInSector: idx + 1, slotIndex: cap - 1,
         r, theta, x: w.x, y: w.y, hotRank: 0,
       });
-    });
+      idx++;
+    }
   }
   // 전체 HOT 순위(동점 → 평점 → 먼저 입점)
   const order = [...placed].sort((a, b) => b.rankScore - a.rankScore || b.game.stats.rating - a.game.stats.rating || +new Date(a.game.live_at) - +new Date(b.game.live_at));
   order.forEach((p, i) => { p.hotRank = i + 1; });
-
-  // 빈 터(입주 대기): Ring 1 의 빈 자리 전부 + Ring 2 일부(자연스러운 대칭 패턴).
-  //  시뮬레이션은 새 장르라 Ring 2 가운데 3석까지, 나머지 섹터는 Ring 2 의 좌우 2석(1,3).
-  const vacant: VacantLot[] = [];
-  for (const sec of SECTORS) {
-    const ring2Slots = sec.id === 'simulation' ? [1, 2, 3] : [1, 3];
-    for (let i = 0; i < ringCapacity(1); i++) {
-      if (!occupied.has(`${sec.id}:1:${i}`)) vacant.push(makeVacant(sec, 1, i));
-    }
-    for (const i of ring2Slots) {
-      if (i < ringCapacity(2) && !occupied.has(`${sec.id}:2:${i}`)) vacant.push(makeVacant(sec, 2, i));
-    }
-  }
-  return { placed, vacant };
-}
-
-function makeVacant(sec: SectorDef, ring: number, slotIndex: number): VacantLot {
-  const r = ringRadius(ring);
-  const theta = slotAngleDeg(sec.center, r, ringCapacity(ring), slotIndex);
-  const w = polarToWorld(r, theta);
-  return { sector: sec, ring, slotIndex, radialAngle: theta, r, theta, x: w.x, y: w.y };
+  return { placed };
 }

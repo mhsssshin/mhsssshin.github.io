@@ -92,6 +92,8 @@ export class UI {
         else if (target === 'board') this.closeModal('#boardModal');
         else if (target === 'submit') this.closeModal('#submitModal');
         else if (target === 'relay') this.closeModal('#relayModal');
+        else if (target === 'personal') this.closeModal('#personalModal');
+        else if (target === 'auth') this.closeModal('#authModal');
         else if (target === 'play') this.closePlay();
       });
     });
@@ -105,6 +107,8 @@ export class UI {
       if (e.key === 'Escape') {
         if (!q('#playOverlay').hidden) { this.closePlay(); return; }
         if (!q('#boothSheet').hidden) { this.closeBooth(); return; }
+        if (!q('#authModal').hidden) { this.closeModal('#authModal'); return; }
+        if (!q('#personalModal').hidden) { this.closeModal('#personalModal'); return; }
         if (!q('#submitModal').hidden) { this.closeModal('#submitModal'); return; }
         if (!q('#relayModal').hidden) { this.closeModal('#relayModal'); return; }
         if (!q('#boardModal').hidden) { this.closeModal('#boardModal'); }
@@ -338,6 +342,11 @@ export class UI {
     m.classList.remove('is-open');
     m.hidden = true;
     if (!document.querySelector('.modal:not([hidden]), .sheet:not([hidden])')) document.body.classList.remove('modal-open');
+  }
+  /** e2e/외부 훅: 개인 메뉴에서 도시의 푯말로 이동 */
+  focusInCity(slug: string) {
+    this.setView('plaza', false);
+    window.setTimeout(() => this.host.focusGame?.(slug), 50);
   }
 
   // ------------------------------------------------------------ relay pavilion modal

@@ -4,7 +4,8 @@ data/seed.json 의 8개 시드 게임에 방사형 도시 배치 필드를 채�
 - sector: 장르 → 섹터 매핑(PRD v2 §2.3: rhythm→arcade, other→casual)
 - rank_score: 100 × (0.40·plays_n + 0.25·0.35 + 0.20·rating_n + 0.15·fresh_n)  (PRD §3.1, engage 는 공통 사전값)
 - ring / radial_angle / slot_index / rank_in_sector: 인기순 동심원 배치(중심 슬롯 우선) — 클라 src/city/polar.ts 와 동일 규칙
-- vacant(입주 대기): Ring 1 빈 자리 전부 + Ring 2 일부(시뮬레이션 [1,2,3] · 나머지 [1,3]) → data/seed.json 에는 기록하지 않고 클라가 계산
+- 링이 꽉 차지 않으면 그 링에 들어온 게임 수만큼 사용 가능한 호를 균등 분배(2개면 섹터 중심 ±12.75°) — 클라 polar.ts 와 동일
+- 입주 대기(빈 터) 푯말은 2027-01-02 제거
 사용법: python3 scripts/make_city_seed.py [--check]
 """
 import json
@@ -65,52 +66,55 @@ def place(games, now):
     for sid, center in SECTORS:
         lst = by_sector[sid]
         lst.sort(key=lambda g: (-scores[g['slug']], -g['stats']['rating'], datetime.fromisoformat(g['live_at']), g['slug']))
-        queue = []
-        for k in range(1, MAX_RING + 1):
-            for i in center_first(ring_capacity(k)):
-                queue.append((k, i))
-        for idx, g in enumerate(lst):
-            k, i = queue[idx]
+        idx = 0
+        # 링별 배정: 꽉 찬 링은 정원 그대로, 마지막 부분 링은 남은 인원 m 으로 균등 배분
+        idx = 0
+        k = 1
+        while idx < len(lst) and k <= MAX_RING:
+            cap = ring_capacity(k)
+            m = min(cap, len(lst) - idx)
             r = ring_radius(k)
-            th = slot_angle(center, r, ring_capacity(k), i)
-            g['ring'] = k
-            g['radial_angle'] = th
-            g['slot_index'] = i
-            g['rank_in_sector'] = idx + 1
+            usable = usable_deg(r)
+            for i in center_first(m):
+                if idx >= len(lst):
+                    break
+                g = lst[idx]
+                spread = 1.55 if m == 2 else 1.0
+                th = round(((center + ((i + 0.5) / m - 0.5) * usable * spread) % 360.0 + 360.0) % 360.0, 3)
+                g['ring'] = k
+                g['radial_angle'] = th
+                g['slot_index'] = i
+                g['rank_in_sector'] = idx + 1
+                g['rank_score'] = scores[g['slug']]
+                g['preview_clip_url'] = g.get('preview_clip_url')
+                g['preview_poster_url'] = g.get('preview_poster_url')
+                out.append({'slug': g['slug'], 'title': g['title'], 'sector': sid, 'ring': k, 'slot': i, 'angle': th,
+                            'rank_in_sector': idx + 1, 'rank_score': scores[g['slug']], 'r': r})
+                idx += 1
+            k += 1
+        while idx < len(lst):  # 12링 초과분(현재 시드 미발생)
+            g = lst[idx]
+            k = MAX_RING
+            cap = ring_capacity(k)
+            th = slot_angle(center, ring_radius(k), cap, cap - 1)
+            g['ring'] = k; g['radial_angle'] = th; g['slot_index'] = cap - 1; g['rank_in_sector'] = idx + 1
             g['rank_score'] = scores[g['slug']]
-            g['preview_clip_url'] = g.get('preview_clip_url')
-            g['preview_poster_url'] = g.get('preview_poster_url')
-            out.append({'slug': g['slug'], 'title': g['title'], 'sector': sid, 'ring': k, 'slot': i, 'angle': th,
-                        'rank_in_sector': idx + 1, 'rank_score': scores[g['slug']], 'r': r})
-
-    # 빈 터 계산(검증 출력용)
-    occ = {(g['sector'], g['ring'], g['slot_index']) for g in games}
-    vacant = []
-    for sid, center in SECTORS:
-        for i in range(ring_capacity(1)):
-            if (sid, 1, i) not in occ:
-                vacant.append((sid, 1, i, slot_angle(center, ring_radius(1), ring_capacity(1), i)))
-        r2 = [1, 2, 3] if sid == 'simulation' else [1, 3]
-        for i in r2:
-            if (sid, 2, i) not in occ:
-                vacant.append((sid, 2, i, slot_angle(center, ring_radius(2), ring_capacity(2), i)))
-    return out, vacant, scores
+            out.append({'slug': g['slug'], 'title': g['title'], 'sector': sid, 'ring': k, 'slot': cap - 1, 'angle': th,
+                        'rank_in_sector': idx + 1, 'rank_score': scores[g['slug']], 'r': ring_radius(k)})
+            idx += 1
+    return out, scores
 
 
 def main():
     seed = json.loads(SEED.read_text())
     now = datetime.fromisoformat(seed['generated_at'])
-    out, vacant, scores = place(seed['games'], now)
+    out, scores = place(seed['games'], now)
     for o in sorted(out, key=lambda x: (x['ring'], x['sector'])):
         print(f"Ring {o['ring']:>2} {o['sector']:<10} slot{o['slot']} θ{o['angle']:7.2f}  #{o['rank_in_sector']}  {o['rank_score']:5.1f}  {o['slug']}")
-    print(f'vacant lots: {len(vacant)} (Ring1 + Ring2)')
-    from collections import Counter
-    print('vacant by sector:', dict(Counter(v[0] for v in vacant)))
     seed['city'] = {
         'version': 'v2.0-j1',
         'r_core': R_CORE, 'ring_width': RING_W, 'max_ring': MAX_RING, 'r_city': 700,
         'ring_capacity': [ring_capacity(k) for k in range(1, MAX_RING + 1)],
-        'vacant_count': len(vacant),
     }
     if '--check' in sys.argv:
         print('check only (seed unchanged)')

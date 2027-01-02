@@ -2,7 +2,7 @@
   "name": "dd-games",
   "private": true,
   "version": "0.2.0",
-  "description": "DD 게임즈 — 방사형 동심원 한옥 게임 도시 (v2.0 J1: 방사형 도시·6장르 섹터·자유 줌/LOD·푯말 프리뷰·입주 대기·미니맵)",
+  "description": "DD 게임즈 — 방사형 동심원 한옥 게임 도시 (v2.0 J1+: 방사형 도시·6장르 섹터·자유 줌/LOD·근접 포스터 스트리밍·개인 메뉴·미니맵)",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",

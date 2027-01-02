@@ -1,20 +1,21 @@
 // DD 게임즈 v2.0 — 방사형 동심원 한옥 게임 도시 캔버스 엔진
-// 자유 줌(핀치·휠·드래그·버튼·더블탭·키보드) + 3단계 시맨틱 LOD + 푯말/입주 대기 + 근접 카드 + 미니맵
+// 자유 줌(핀치·휠·드래그·버튼·더블탭·키보드) + 3단계 시맨틱 LOD + 푯말 + 근접 카드 + 미니맵
+// 포스터는 PosterStreamManager가 근처 최대 24개만 동적 로드/해제한다.
 import { Game } from '../types';
 import { aiLabel } from '../constants';
 import { drawAvatar, AVATAR_STYLES } from '../avatar';
 import {
   CITY, FONT_STACK, SECTORS, SPRITES, SIGNPOST, SectorId, SectorDef, sectorOfAngle,
 } from './constants';
-import { PlacedGame, VacantLot, polarToWorld, ringRadius, worldToPolar } from './polar';
+import { PlacedGame, polarToWorld, ringRadius, worldToPolar } from './polar';
 import { Lod, nextLodByZoom } from './lod';
 import { FrameSet, buildFrames } from './frames';
 import { ProximityCard, ProxGameView } from './proxcard';
+import { PosterStreamManager, PosterTarget, PosterStats } from './posterstream';
 
 export interface CityCallbacks {
   onProxPlay(slug: string): void;
   onProxMore(slug: string): void;
-  onVacant(sector: SectorId): void;
   onRelay(): void;
   onLodChange(lod: Lod): void;
   onReady(): void;
@@ -22,20 +23,28 @@ export interface CityCallbacks {
 
 export interface CityInitData {
   placed: PlacedGame[];
-  vacant: VacantLot[];
   nowMs: number;
   demo: boolean;
   stress: number;
 }
 
-interface HitRect { kind: 'game' | 'vacant' | 'relay' | 'label'; key: string; x0: number; y0: number; x1: number; y1: number; }
-interface PosterEntry { img: HTMLImageElement; requested: boolean; done: boolean; }
+interface HitRect { kind: 'game' | 'relay' | 'label'; key: string; x0: number; y0: number; x1: number; y1: number; }
+interface Rect { x0: number; y0: number; x1: number; y1: number; }
+interface SignLabel {
+  p: PlacedGame; s: { x: number; y: number }; wpx: number; hpx: number; left: number; top: number;
+  name: string; ratingTxt: string; isTop: boolean; isSec1: boolean; isNew: boolean; active: boolean;
+  nw: number; rw: number; crownW: number; badges: { text: string; bg: string; fg: string; w: number }[];
+  lw: number; lh: number;
+}
 interface Npc { theta: number; dir: number; speed: number; ring: number; style: number; phase: number; center: number; }
 interface Petal { x: number; y: number; vx: number; vy: number; r: number; rot: number; vr: number; a: number; }
 
-const FRAME_MIN_PX = 24;   // LOD1 푯말 최소 화면 폭(px)
+const FRAME_MIN_PX = 22;   // LOD1 푯말 최소 화면 폭(px)
 const FRAME_DENSE_PX = 16; // 밀집 시
-const FOCUS_SCALE = 0.42;  // 근접·선택 푯말 강조 배율
+const FOCUS_SCALE = 0.30;  // 근접·선택 푯말 강조 배율
+const POSTER_SIZE = 'l';   // 스트리밍 로드 포스터(256×384) — 선명하게 큰 이미지 하나로 통일
+// ?stress=N 더미 게임 포스터: 실제 포스터 8종을 돌려 쓴다(존재하는 자산만 요청)
+const STRESS_POSTER_SLUGS = ['hotel-midnight', 'haulerang', 'ball-forge', 'ufo-feast', 'marbleworks', 'chroma-frontier', 'inkwarden', 'aegis-core'];
 const AVATAR_WU = 26;      // 아바타 월드 키(wu)
 const BACKDROP_EXT = 980;  // city-backdrop.webp 가 덮는 월드 반폭(wu)
 
@@ -131,31 +140,29 @@ export class City {
   private lastFreeView: { x: number; y: number; z: number } | null = null;
 
   private placed: PlacedGame[] = [];
-  private vacant: VacantLot[] = [];
   private nowMs = Date.now();
   private demo = true;
   private stress = 0;
   private hotTop: PlacedGame | null = null;
   private sectorCount = new Map<string, number>();
-  private vacantTotal = 0;
 
   private backdrop: HTMLImageElement | null = null;
   private pavilionImg: HTMLImageElement | null = null;
   private frames: FrameSet | null = null;
-  private posters = new Map<string, PosterEntry>();
+  readonly posterStream = new PosterStreamManager();
   private heat: HTMLCanvasElement | null = null;
+  private posterFade = new Map<string, { img: HTMLImageElement; alpha: number }>();
 
   private lod: Lod = 0;
   private lodCandidate: Lod = 0;
   private lodSince = 0;
   private effLod: Lod = 0;
   private visibleGames: PlacedGame[] = [];
-  private visibleVacant: VacantLot[] = [];
 
   private avatar = {
     x: 90, y: 30, dirX: 0.3, dirY: 0.95, walking: false, phase: 0,
     path: [] as { x: number; y: number }[],
-    pending: null as null | { kind: 'game' | 'vacant' | 'relay'; key: string },
+    pending: null as null | { kind: 'game' | 'relay'; key: string },
   };
   private followCam = true;
   private camOffsetY = 0;
@@ -182,8 +189,9 @@ export class City {
 
   private hitRects: HitRect[] = [];
   private gameRects: HitRect[] = [];
-  private vacantRects: HitRect[] = [];
   private labelRects: HitRect[] = [];
+  private debugLabels: { slug: string; x0: number; y0: number; x1: number; y1: number; text: string; active: boolean }[] = [];
+  private debugFrames: { slug: string; x0: number; y0: number; x1: number; y1: number }[] = [];
   private relayRect: HitRect | null = null;
 
   private reducedMotion = false;
@@ -224,13 +232,11 @@ export class City {
 
   async init(data: CityInitData): Promise<void> {
     this.placed = data.placed;
-    this.vacant = data.vacant;
     this.nowMs = data.nowMs;
     this.demo = data.demo;
     this.stress = data.stress;
     this.hotTop = [...this.placed].sort((a, b) => a.hotRank - b.hotRank)[0] ?? null;
     for (const p of this.placed) this.sectorCount.set(p.sector.id, (this.sectorCount.get(p.sector.id) || 0) + 1);
-    this.vacantTotal = this.vacant.length;
 
     // 이미지 로드 (전부 로컬 — 외부 요청 0)
     const [backdrop, pavilion, frameImg] = await Promise.all([
@@ -613,18 +619,12 @@ export class City {
       // 푯말 탭 → 그 푯말로 카메라가 확대(LOD2 근접뷰)하며 따라간다
       this.markFreeView();
       this.flyTo(sp.x, sp.y, Math.max(this.cam.z, CITY.LOD2_Z), 420);
-    } else if (hit.kind === 'vacant') {
-      const v = this.vacant.find((q) => this.vacantKey(q) === hit.key);
-      if (!v) return;
-      const sp = polarToWorld(v.r + 21, v.theta);
-      this.walkTo(sp.x, sp.y, { kind: 'vacant', key: hit.key });
     } else if (hit.kind === 'relay') {
       const pol = worldToPolar(this.avatar.x, this.avatar.y);
       const sp = polarToWorld(52, pol.theta);
       this.walkTo(sp.x, sp.y, { kind: 'relay', key: 'relay' });
     }
   }
-  private vacantKey(v: VacantLot): string { return `${v.sector.id}-${v.ring}-${v.slotIndex}`; }
   private hitTest(x: number, y: number): HitRect | null {
     for (let i = this.hitRects.length - 1; i >= 0; i--) {
       const r = this.hitRects[i];
@@ -706,7 +706,7 @@ export class City {
   };
 
   // ================================================================ avatar & walking
-  private walkTo(x: number, y: number, pending: { kind: 'game' | 'vacant' | 'relay'; key: string } | null) {
+  private walkTo(x: number, y: number, pending: { kind: 'game' | 'relay'; key: string } | null) {
     const from = { x: this.avatar.x, y: this.avatar.y };
     const dist = Math.hypot(x - from.x, y - from.y);
     this.avatar.path = [];
@@ -778,11 +778,8 @@ export class City {
       a.walking = false;
     }
   }
-  private onArrive(pend: { kind: 'game' | 'vacant' | 'relay'; key: string }) {
-    if (pend.kind === 'vacant') {
-      const v = this.vacant.find((q) => this.vacantKey(q) === pend.key);
-      if (v) this.cb.onVacant(v.sector.id as SectorId);
-    } else if (pend.kind === 'relay') {
+  private onArrive(pend: { kind: 'game' | 'relay'; key: string }) {
+    if (pend.kind === 'relay') {
       this.cb.onRelay();
     } else if (pend.kind === 'game') {
       this.proxCandidate = pend.key;
@@ -932,22 +929,15 @@ export class City {
     }
     this.heat = c;
   }
-  private poster(slug: string, hi: boolean): HTMLImageElement | null {
-    if (this.stress > 0 && slug.startsWith('stress-')) return null;
-    const key = `${slug}|${hi ? 'l' : 's'}`;
-    let e = this.posters.get(key);
-    if (!e) {
-      const img = new Image();
-      img.decoding = 'async';
-      e = { img, requested: false, done: false };
-      img.onload = () => { e!.done = true; };
-      this.posters.set(key, e);
+  private posterUrl(p: PlacedGame): string {
+    const slug = p.game.slug;
+    if (this.stress > 0 && slug.startsWith('stress-')) {
+      // 더미 게임: 실제 포스터 8종을 순환 매핑 + 고유 쿼리(개별 캐시 키로 실제 로드/해제 검증)
+      const idx = (parseInt(slug.replace('stress-', ''), 10) || 1) - 1;
+      const real = STRESS_POSTER_SLUGS[((idx % STRESS_POSTER_SLUGS.length) + STRESS_POSTER_SLUGS.length) % STRESS_POSTER_SLUGS.length];
+      return `assets/city/posters/${real}-${POSTER_SIZE}.webp?g=${idx + 1}`;
     }
-    if (!e.requested) {
-      e.requested = true;
-      e.img.src = `assets/city/posters/${slug}-${hi ? 'l' : 's'}.webp`;
-    }
-    return e.done && e.img.naturalWidth > 0 ? e.img : null;
+    return `assets/city/posters/${slug}-${POSTER_SIZE}.webp`;
   }
 
   // ================================================================ main loop
@@ -1011,8 +1001,9 @@ export class City {
     const z = cam.z;
     this.drawCalls = 0;
     this.gameRects = [];
-    this.vacantRects = [];
     this.labelRects = [];
+    this.debugLabels = [];
+    this.debugFrames = [];
     this.relayRect = null;
     this.hitRects = [];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1040,14 +1031,9 @@ export class City {
     // 가시 목록
     const pad = 70;
     this.visibleGames = [];
-    this.visibleVacant = [];
     for (const p of this.placed) {
       const s = this.w2s(p.x, p.y);
       if (s.x > -pad && s.x < W + pad && s.y > -20 && s.y < H + pad + 90) this.visibleGames.push(p);
-    }
-    for (const v of this.vacant) {
-      const s = this.w2s(v.x, v.y);
-      if (s.x > -pad && s.x < W + pad && s.y > -20 && s.y < H + pad + 90) this.visibleVacant.push(v);
     }
     const dense = this.visibleGames.length > CITY.DENSE_LABELS;
     const effLod: Lod = (this.lod >= 1 && this.visibleGames.length > CITY.DENSE_SIGNPOSTS) ? 0 : this.lod;
@@ -1055,6 +1041,20 @@ export class City {
       this.effLod = effLod;
       this.onLodChips();
       this.setGuide();
+    }
+
+    // ---- 근접 포스터 스트리밍: 카메라 중심에서 가까운 순서로 최대 24개만 로드, 반경 밖/LRU 초과는 즉시 해제
+    const nowPerf = performance.now();
+    const posterTargets: PosterTarget[] = this.visibleGames.map((p) => ({
+      slug: p.game.slug, url: this.posterUrl(p), x: p.x, y: p.y,
+    }));
+    this.posterStream.update(posterTargets, { x: this.cam.x, y: this.cam.y }, nowPerf, effLod >= 1);
+    this.posterFade.clear();
+    if (effLod >= 1) {
+      for (const p of this.visibleGames) {
+        const got = this.posterStream.get(p.game.slug, nowPerf);
+        if (got.img) this.posterFade.set(p.game.slug, { img: got.img, alpha: got.alpha });
+      }
     }
 
     // LOD0 히트맵 blob
@@ -1079,12 +1079,11 @@ export class City {
 
     // ---- 동적 빌보드(화면 좌표계, y 정렬)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    type LItem = { y: number; kind: 'pav' | 'game' | 'vacant' | 'npc' | 'avatar'; p?: PlacedGame; v?: VacantLot; n?: Npc; sx?: number; sy?: number };
+    type LItem = { y: number; kind: 'pav' | 'game' | 'npc' | 'avatar'; p?: PlacedGame; n?: Npc; sx?: number; sy?: number };
     const list: LItem[] = [];
     if (this.pavilionImg) list.push({ y: this.w2s(0, 15).y, kind: 'pav' });
     if (effLod >= 1) {
       for (const p of this.visibleGames) { const s = this.w2s(p.x, p.y); list.push({ y: s.y, kind: 'game', p }); }
-      for (const v of this.visibleVacant) { const s = this.w2s(v.x, v.y); list.push({ y: s.y, kind: 'vacant', v }); }
       for (const n of this.npcs) { const pos = polarToWorld(ringRadius(n.ring) + 17, n.theta); const s = this.w2s(pos.x, pos.y); list.push({ y: s.y, kind: 'npc', n, sx: s.x, sy: s.y }); }
       const sa = this.w2s(this.avatar.x, this.avatar.y); list.push({ y: sa.y, kind: 'avatar' });
     }
@@ -1094,7 +1093,6 @@ export class City {
     for (const it of list) {
       if (it.kind === 'pav') this.drawPavilion(ctx);
       else if (it.kind === 'game') this.drawGameSignpost(ctx, it.p!, effLod, minW);
-      else if (it.kind === 'vacant') this.drawVacantSignpost(ctx, it.v!, minW);
       else if (it.kind === 'npc') {
         const n = it.n!;
         drawAvatar(ctx, AVATAR_STYLES[n.style], it.sx!, it.sy!, (AVATAR_WU * z / 60) * 0.86 * avatarBoost, Math.cos(n.theta * Math.PI / 180) * n.dir, 0.25, true, n.phase, false, this.time);
@@ -1108,16 +1106,6 @@ export class City {
 
     // ---- LOD0 / LOD1+ 화면 오버레이
     if (effLod === 0) {
-      // 입주 대기 은은한 윤곽(점선 원)
-      ctx.setLineDash([2.2, 2.6]);
-      ctx.lineWidth = 1.1;
-      for (const v of this.visibleVacant) {
-        const s = this.w2s(v.x, v.y);
-        ctx.strokeStyle = hexA(v.sector.color, 0.52);
-        ctx.beginPath(); ctx.arc(s.x, s.y, 3.4, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.setLineDash([]);
-      this.dc();
       this.drawSectorLabels(ctx);
     } else {
       this.drawSignpostLabels(ctx, dense);
@@ -1126,7 +1114,6 @@ export class City {
     this.hitRects = [
       ...this.labelRects,
       ...(this.relayRect ? [this.relayRect] : []),
-      ...this.vacantRects,
       ...this.gameRects,
     ];
 
@@ -1210,25 +1197,36 @@ export class City {
     ctx.ellipse(s.x, s.y, wpx * 0.44, wpx * 0.13, 0, 0, Math.PI * 2);
     ctx.fill();
     this.dc();
-    // 게시판 포스터(프레임 창 뒤)
+    // 게시판 포스터(프레임 창 뒤) — PosterStreamManager 가 근처 것만 스트리밍,
+    // 로딩 중·해제된 원거리 푯말은 가벼운 장르 색 플레이스홀더, 로드되면 부드럽게 페이드인
     const b = SIGNPOST.board;
     const bx = left + b.x * wpx, by = top + b.y * hpx, bw = b.w * wpx, bh = b.h * hpx;
-    const img = this.poster(p.game.slug, effLod >= 2);
-    if (img) {
+    const got = this.posterFade.get(p.game.slug);
+    if (!got) {
+      ctx.fillStyle = p.sector.soft;
+      ctx.fillRect(bx, by, bw, bh);
+      const ch = p.game.title.replace(/^[^가-힣A-Za-z0-9]+/, '').slice(0, 1) || 'G';
+      ctx.fillStyle = hexA(p.sector.dark, 0.34);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `900 ${Math.max(8, Math.min(bw * 0.62, bh * 0.5))}px ${FONT_STACK}`;
+      ctx.fillText(ch, bx + bw / 2, by + bh / 2 + 1);
+      ctx.strokeStyle = hexA(p.sector.color, 0.35);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    } else {
+      if (got.alpha < 1) {
+        ctx.fillStyle = p.sector.soft;
+        ctx.fillRect(bx, by, bw, bh);
+      }
+      const img = got.img;
       const ia = img.naturalWidth / img.naturalHeight;
       const ta = bw / bh;
       let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-      if (ia > ta) { sw = sh * ta; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / ta; }
+      if (ia > ta) { sw = sh * ta; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / ta; sy = (img.naturalHeight - sh) / 2; }
+      ctx.save();
+      ctx.globalAlpha = got.alpha;
       ctx.drawImage(img, sx, sy, sw, sh, bx, by, bw, bh);
-    } else {
-      ctx.fillStyle = p.sector.soft;
-      ctx.fillRect(bx, by, bw, bh);
-      if (this.stress > 0) {
-        ctx.fillStyle = p.sector.dark;
-        ctx.font = `900 ${Math.max(7, bh * 0.42)}px ${FONT_STACK}`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(p.game.title.replace(/^[^가-힣A-Za-z]+/, '').slice(0, 1) || 'G', bx + bw / 2, by + bh / 2);
-      }
+      ctx.restore();
     }
     this.dc();
     if (this.frames) {
@@ -1236,20 +1234,6 @@ export class City {
       this.dc();
     }
     this.gameRects.push({ kind: 'game', key: p.game.slug, x0: left - 6, y0: top - 4, x1: left + wpx + 6, y1: s.y + 8 });
-  }
-
-  private drawVacantSignpost(ctx: CanvasRenderingContext2D, v: VacantLot, minW: number) {
-    const z = this.cam.z;
-    const wpx = Math.max(SIGNPOST.worldW * z, minW);
-    const hpx = wpx / SIGNPOST.aspect;
-    const s = this.w2s(v.x, v.y);
-    ctx.fillStyle = 'rgba(60,45,30,0.16)';
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, wpx * 0.42, wpx * 0.12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (this.frames) ctx.drawImage(this.frames.vacant[SECTORS.indexOf(v.sector)], s.x - wpx / 2, s.y - hpx, wpx, hpx);
-    this.dc();
-    this.vacantRects.push({ kind: 'vacant', key: this.vacantKey(v), x0: s.x - wpx / 2 - 5, y0: s.y - hpx - 3, x1: s.x + wpx / 2 + 5, y1: s.y + 8 });
   }
 
   private drawSectorLabels(ctx: CanvasRenderingContext2D) {
@@ -1284,120 +1268,159 @@ export class City {
   }
 
   private drawSignpostLabels(ctx: CanvasRenderingContext2D, dense: boolean) {
-    const placedRects: { x0: number; y0: number; x1: number; y1: number }[] = [];
-    const collides = (r: { x0: number; y0: number; x1: number; y1: number }) => {
-      for (const q of placedRects) if (!(r.x1 < q.x0 || r.x0 > q.x1 || r.y1 < q.y0 || r.y0 > q.y1)) return true;
-      return false;
-    };
     const minW = dense ? FRAME_DENSE_PX : FRAME_MIN_PX;
-    const order = [...this.visibleGames].sort((a, b) => {
-      const pa = a.game.slug === this.activeSlug ? 0 : a.hotRank === 1 ? 1 : a.rankInSector === 1 ? 2 : 3;
-      const pb = b.game.slug === this.activeSlug ? 0 : b.hotRank === 1 ? 1 : b.rankInSector === 1 ? 2 : 3;
-      if (pa !== pb) return pa - pb;
-      return b.rankScore - a.rankScore;
-    });
-    for (const p of order) {
+    const LH = 22;
+    const NAME_FONT = `800 12px ${FONT_STACK}`;
+    const RATE_FONT = `800 10.5px ${FONT_STACK}`;
+    const BADGE_FONT = `900 9px ${FONT_STACK}`;
+    const entries: SignLabel[] = [];
+    for (const p of this.visibleGames) {
       const f = this.focusAmt.get(p.game.slug) || 0;
       const wpx = Math.max(SIGNPOST.worldW * this.cam.z, minW) * (1 + FOCUS_SCALE * f);
       const hpx = wpx / SIGNPOST.aspect;
       const s = this.w2s(p.x, p.y);
-      const top = s.y - hpx;
       const isTop = p.hotRank === 1;
-      const isSec1 = p.hotRank === 1 || p.rankInSector === 1;
+      const isSec1 = isTop || p.rankInSector === 1;
       const isNew = this.nowMs - new Date(p.game.live_at).getTime() <= 7 * 86400000;
       const active = p.game.slug === this.activeSlug;
-
-      if (isSec1) {
-        drawCrown(ctx, s.x, top - (isTop ? 12 : 9), isTop ? 1 : 0.78, this.time, this.reducedMotion);
-        this.dc();
-      }
-      // 배지 (우상단)
-      let bx = s.x + wpx * 0.5 - 2;
-      const by = top + 3;
-      if (isNew) {
-        bx -= pill(ctx, 'NEW', bx, by, '#8FE3CF', '#1F4A43', 9.5) + 3;
-        this.dc();
-      }
+      if (dense && !(active || isSec1 || isNew)) continue;
+      const name = p.game.short || p.game.title;
+      const ratingTxt = ` ★${p.game.stats.rating.toFixed(1)}`;
+      let movedTxt = '';
       if (p.game.moved_at && p.game.move_from_ring != null && p.ring < p.game.move_from_ring) {
         const dt = this.nowMs - new Date(p.game.moved_at).getTime();
-        if (dt >= 0 && dt < 48 * 3600000) {
-          bx -= pill(ctx, `이사 ${p.game.move_from_ring}→${p.ring}`, bx, by, '#F4D06F', '#6C4229', 9.5) + 3;
-          this.dc();
+        if (dt >= 0 && dt < 48 * 3600000) movedTxt = `이사 ${p.game.move_from_ring}→${p.ring}`;
+      }
+      ctx.font = NAME_FONT; const nw = ctx.measureText(name).width;
+      ctx.font = RATE_FONT; const rw = ctx.measureText(ratingTxt).width;
+      const crownW = isSec1 ? 14 : 0;
+      const badges: SignLabel['badges'] = [];
+      ctx.font = BADGE_FONT;
+      if (isNew) { const t = 'NEW'; badges.push({ text: t, bg: '#8FE3CF', fg: '#1F4A43', w: ctx.measureText(t).width + 11 }); }
+      if (movedTxt) badges.push({ text: movedTxt, bg: '#F4D06F', fg: '#6C4229', w: ctx.measureText(movedTxt).width + 11 });
+      const badgesW = badges.reduce((a, b) => a + 3.5 + b.w, 0);
+      const lw = Math.ceil(7 + crownW + nw + rw + badgesW + 7);
+      entries.push({
+        p, s, wpx, hpx, left: s.x - wpx / 2, top: s.y - hpx,
+        name, ratingTxt, isTop, isSec1, isNew, active, nw, rw, crownW, badges, lw, lh: LH,
+      });
+    }
+
+    // 장애물: 모든 푯말의 게시판(포스터) + 릴레이 정자 — 라벨이 다른 푯말의 포스터를 가리지 않게
+    const bd = SIGNPOST.board;
+    const obstacles: Rect[] = entries.map((e) => ({
+      x0: e.left + bd.x * e.wpx, y0: e.top + bd.y * e.hpx,
+      x1: e.left + (bd.x + bd.w) * e.wpx, y1: e.top + (bd.y + bd.h) * e.hpx,
+    }));
+    this.debugFrames = entries.map((e, i) => ({ slug: e.p.game.slug, ...obstacles[i] }));
+    // (릴레이 정자는 배경 풍경이라 라벨 장애물에서 제외 — 라벨은 모든 게시판만 피한다)
+
+    // 우선순위: 활성 > HOT 1위 > 섹터 1위 > NEW > rank_score
+    const order = entries.slice().sort((a, b) => {
+      const pa = a.active ? 0 : a.isTop ? 1 : a.isSec1 ? 2 : a.isNew ? 3 : 4;
+      const pb = b.active ? 0 : b.isTop ? 1 : b.isSec1 ? 2 : b.isNew ? 3 : 4;
+      if (pa !== pb) return pa - pb;
+      return b.p.rankScore - a.p.rankScore;
+    });
+    const overlaps = (r: Rect, q: Rect) => !(r.x1 < q.x0 || r.x0 > q.x1 || r.y1 < q.y0 || r.y0 > q.y1);
+    const hitsAny = (r: Rect, list: Rect[]) => list.some((q) => overlaps(r, q));
+
+    const placedLabels: Rect[] = [];
+    for (const e of order) {
+      // 후보: 푯말 바로 아래 → 아래로 22px 씩 3단 → 푯말 위(2단)
+      const candY = [
+        e.s.y + 5,
+        e.s.y + 5 + (LH + 3),
+        e.s.y + 5 + (LH + 3) * 2,
+        e.s.y + 5 + (LH + 3) * 3,
+        e.s.y + 5 + (LH + 3) * 4,
+        e.top - LH - 4,
+        e.top - LH - 4 - (LH + 3),
+        e.top - LH - 4 - (LH + 3) * 2,
+      ];
+      const candX = (y: number, dx: number) => clamp(e.s.x - e.lw / 2 + dx, 4, Math.max(4, this.W - e.lw - 4));
+      const dxs = [0, -e.lw * 0.28, e.lw * 0.28, -e.lw * 0.52, e.lw * 0.52, -e.lw * 0.78, e.lw * 0.78, -e.lw * 1.02, e.lw * 1.02];
+      const fits = (r: Rect) => r.y0 >= 4 && r.y1 <= this.H - 4 && r.x0 >= 2 && r.x1 <= this.W - 2;
+      let best: Rect | null = null;
+      // 1차: 다른 라벨 + 게시판(포스터) 모두 회피 (아래→위, 가운데→좌우 순)
+      for (const y of candY) {
+        for (const dx of dxs) {
+          const x = candX(y, dx);
+          const r = { x0: x, y0: y, x1: x + e.lw, y1: y + LH };
+          if (!fits(r)) continue;
+          if (hitsAny(r, placedLabels) || hitsAny(r, obstacles)) continue;
+          best = r; break;
+        }
+        if (best) break;
+      }
+      // 2차: 최소한 다른 라벨과만은 겹치지 않게(포스터 겹침은 허용)
+      if (!best) {
+        for (const y of candY) {
+          for (const dx of [0, -e.lw * 0.28, e.lw * 0.28]) {
+            const x = candX(y, dx);
+            const r = { x0: x, y0: y, x1: x + e.lw, y1: y + LH };
+            if (!fits(r)) continue;
+            if (hitsAny(r, placedLabels)) continue;
+            best = r; break;
+          }
+          if (best) break;
         }
       }
-
-      const showLabel = dense ? (active || isSec1 || isNew) : true;
-      if (!showLabel) continue;
-      const name = p.game.short || p.game.title;
-      ctx.font = `800 11.5px ${FONT_STACK}`;
-      const nw = ctx.measureText(name).width;
-      const ratingTxt = ` ★${p.game.stats.rating.toFixed(1)}`;
-      ctx.font = `800 10.5px ${FONT_STACK}`;
-      const rw = ctx.measureText(ratingTxt).width;
-      const lw = nw + rw + 16, lh = 19;
-      const lx = clamp(s.x - lw / 2, 4, this.W - lw - 4), ly = s.y + 5;
-      if (ly + lh < -4 || ly > this.H + 4) continue;
-      const lr = { x0: lx, y0: ly, x1: lx + lw, y1: ly + lh };
-      if (!active && collides(lr)) continue;
-      placedRects.push(lr);
-      ctx.save();
-      ctx.shadowColor = 'rgba(50,35,20,0.25)';
-      ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
-      roundRect(ctx, lx, ly, lw, lh, 8);
-      ctx.fillStyle = active ? p.sector.color : 'rgba(255,250,240,0.95)';
-      ctx.fill();
-      ctx.restore();
-      roundRect(ctx, lx + 0.6, ly + 0.6, lw - 1.2, lh - 1.2, 7.4);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = active ? '#FFF8EC' : p.sector.color;
-      ctx.stroke();
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.font = `800 11.5px ${FONT_STACK}`;
-      ctx.fillStyle = active ? '#FFFBF2' : '#3B3129';
-      ctx.fillText(name, lx + 8, ly + lh / 2 + 0.5);
-      ctx.font = `800 10.5px ${FONT_STACK}`;
-      ctx.fillStyle = active ? '#FFE9B0' : '#D08412';
-      ctx.fillText(ratingTxt, lx + 8 + nw, ly + lh / 2 + 0.5);
-      this.dc();
+      // 활성 푯말은 그래도 라벨을 보여 준다(기본 위치)
+      if (!best && e.active) {
+        const y = e.s.y + 5;
+        const x = candX(y, 0);
+        const r = { x0: x, y0: y, x1: x + e.lw, y1: y + LH };
+        if (fits(r)) best = r;
+      }
+      if (!best) continue;
+      placedLabels.push(best);
+      this.debugLabels.push({ slug: e.p.game.slug, x0: best.x0, y0: best.y0, x1: best.x1, y1: best.y1, text: e.name + e.ratingTxt, active: e.active });
+      this.drawSignpostLabel(ctx, e, best.x0, best.y0);
     }
+  }
 
-    // 2) 입주 대기 — 게임 라벨과 겹치지 않는 자리에만, 카메라 중심에 가까운 몇 곳만 작게 단다(푯말 게시판에도 문구가 그려져 있음)
-    const limit = this.effLod >= 2 ? 6 : 4;
-    const vlist = [...this.visibleVacant].sort((a, b) => Math.hypot(a.x - this.cam.x, a.y - this.cam.y) - Math.hypot(b.x - this.cam.x, b.y - this.cam.y));
-    let drawnV = 0;
-    for (const v of vlist) {
-      if (drawnV >= limit) break;
-      const s = this.w2s(v.x, v.y);
-      const text = '입주 대기';
-      ctx.font = `800 10px ${FONT_STACK}`;
-      const tw = ctx.measureText(text).width;
-      const lw = tw + 15, lh = 17;
-      const lx = clamp(s.x - lw / 2, 4, this.W - lw - 4), ly = s.y + 5;
-      if (ly + lh < -4 || ly > this.H + 4) continue;
-      const lr = { x0: lx, y0: ly, x1: lx + lw, y1: ly + lh };
-      if (collides(lr)) continue;
-      placedRects.push(lr);
-      drawnV++;
-      ctx.save();
-      ctx.shadowColor = 'rgba(50,35,20,0.14)';
-      ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-      roundRect(ctx, lx, ly, lw, lh, 7.5);
-      ctx.fillStyle = 'rgba(255,252,244,0.84)';
-      ctx.fill();
-      ctx.restore();
-      ctx.save();
-      ctx.setLineDash([3, 2.2]);
-      ctx.lineWidth = 1.15;
-      ctx.strokeStyle = hexA(v.sector.color, 0.85);
-      roundRect(ctx, lx + 0.6, ly + 0.6, lw - 1.2, lh - 1.2, 7);
-      ctx.stroke();
-      ctx.restore();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `800 10px ${FONT_STACK}`;
-      ctx.fillStyle = v.sector.dark;
-      ctx.fillText(text, lx + lw / 2, ly + lh / 2 + 0.5);
-      this.dc();
+  /** 라벨 알약 한 장 — [왕관] 이름 ★평점 [NEW/이사 배지] 을 한 줄에 간격 맞춰 그린다 */
+  private drawSignpostLabel(ctx: CanvasRenderingContext2D, e: SignLabel, lx: number, ly: number) {
+    const lh = e.lh, cy = ly + lh / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(50,35,20,0.25)';
+    ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
+    roundRect(ctx, lx, ly, e.lw, lh, 10);
+    ctx.fillStyle = e.active ? e.p.sector.color : 'rgba(255,250,240,0.96)';
+    ctx.fill();
+    ctx.restore();
+    roundRect(ctx, lx + 0.6, ly + 0.6, e.lw - 1.2, lh - 1.2, 9.4);
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = e.active ? '#FFF8EC' : e.p.sector.color;
+    ctx.stroke();
+    let x = lx + 7;
+    if (e.isSec1) {
+      drawCrown(ctx, x + 6, cy + 0.5, e.isTop ? 0.62 : 0.5, this.time, this.reducedMotion);
+      x += e.crownW;
     }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = `800 12px ${FONT_STACK}`;
+    ctx.fillStyle = e.active ? '#FFFBF2' : '#3B3129';
+    ctx.fillText(e.name, x, cy + 0.5);
+    x += e.nw;
+    ctx.font = `800 10.5px ${FONT_STACK}`;
+    ctx.fillStyle = e.active ? '#FFE9B0' : '#D08412';
+    ctx.fillText(e.ratingTxt, x, cy + 0.5);
+    x += e.rw;
+    ctx.font = `900 9px ${FONT_STACK}`;
+    for (const b of e.badges) {
+      x += 3.5;
+      roundRect(ctx, x, cy - 7.5, b.w, 15, 7.5);
+      ctx.fillStyle = b.bg;
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = b.fg;
+      ctx.fillText(b.text, x + b.w / 2, cy + 0.5);
+      ctx.textAlign = 'left';
+      x += b.w;
+    }
+    this.dc();
   }
 
   // ================================================================ minimap
@@ -1427,10 +1450,6 @@ export class City {
     for (const kk of [1, 3, 5, 7, 9, 11]) {
       c.beginPath(); c.arc(cx, cy, ringRadius(kk) * s, 0, Math.PI * 2); c.stroke();
     }
-    for (const v of this.vacant) {
-      c.fillStyle = 'rgba(255,250,240,0.9)';
-      c.beginPath(); c.arc(cx + v.x * s, cy + v.y * s, 1.3, 0, Math.PI * 2); c.fill();
-    }
     for (const p of this.placed) {
       const x = cx + p.x * s, y = cy + p.y * s;
       c.fillStyle = '#3B3129';
@@ -1459,12 +1478,28 @@ export class City {
   addPlayLog(slug: string, source: string) {
     this.playLog.push({ slug, source, at: Date.now() });
   }
-  screenOf(kind: 'game' | 'vacant' | 'relay' | 'label', key: string): { x: number; y: number; w: number; h: number } | null {
-    const list: HitRect[] = kind === 'game' ? this.gameRects : kind === 'vacant' ? this.vacantRects : kind === 'relay' ? (this.relayRect ? [this.relayRect] : []) : this.labelRects;
+  screenOf(kind: 'game' | 'relay' | 'label', key: string): { x: number; y: number; w: number; h: number } | null {
+    const list: HitRect[] = kind === 'game' ? this.gameRects : kind === 'relay' ? (this.relayRect ? [this.relayRect] : []) : this.labelRects;
     const r = list.find((q) => q.kind === kind && q.key === key);
     if (!r) return null;
     const rect = this.canvas.getBoundingClientRect();
     return { x: rect.left + (r.x0 + r.x1) / 2, y: rect.top + (r.y0 + r.y1) / 2, w: r.x1 - r.x0, h: r.y1 - r.y0 };
+  }
+  /** e2e/디버그: 화면 좌표계의 게시판(포스터) 사각형 */
+  posterBoardRect(slug: string): { x: number; y: number; w: number; h: number } | null {
+    const p = this.bySlug(slug);
+    if (!p) return null;
+    const z = this.cam.z;
+    const f = this.focusAmt.get(slug) || 0;
+    const dense = this.visibleGames.length > CITY.DENSE_LABELS;
+    const minW = dense ? FRAME_DENSE_PX : FRAME_MIN_PX;
+    const wpx = Math.max(SIGNPOST.worldW * z, minW) * (1 + FOCUS_SCALE * f);
+    const hpx = wpx / SIGNPOST.aspect;
+    const s = this.w2s(p.x, p.y);
+    const left = s.x - wpx / 2, top = s.y - hpx;
+    const b = SIGNPOST.board;
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: rect.left + left + b.x * wpx, y: rect.top + top + b.y * hpx, w: b.w * wpx, h: b.h * hpx };
   }
   getState() {
     const a = worldToPolar(this.avatar.x, this.avatar.y);
@@ -1475,9 +1510,7 @@ export class City {
       W: this.W, H: this.H, dpr: this.dpr,
       lod: this.lod, effLod: this.effLod,
       visibleGames: this.visibleGames.length,
-      visibleVacant: this.visibleVacant.length,
       placed: this.placed.length,
-      vacantTotal: this.vacantTotal,
       drawCalls: this.lastDrawCalls,
       fps: this.fps,
       frameMs: this.frameMs,
@@ -1485,9 +1518,12 @@ export class City {
       avatar: { x: Math.round(this.avatar.x * 10) / 10, y: Math.round(this.avatar.y * 10) / 10, r: Math.round(a.r * 10) / 10, theta: Math.round(a.theta * 10) / 10, walking: this.avatar.walking },
       activeSlug: this.activeSlug,
       prox: this.prox.state(),
+      posters: this.posterStream.stats() as PosterStats,
       stress: this.stress,
       reducedMotion: this.reducedMotion,
-      hitRects: { game: this.gameRects.length, vacant: this.vacantRects.length, label: this.labelRects.length, relay: this.relayRect ? 1 : 0 },
+      hitRects: { game: this.gameRects.length, label: this.labelRects.length, relay: this.relayRect ? 1 : 0 },
+      labelBoxes: this.debugLabels,
+      frameBoxes: this.debugFrames,
     };
   }
   debugSetView(x: number, y: number, z: number, lod?: Lod) {

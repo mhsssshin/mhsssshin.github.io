@@ -6,6 +6,8 @@ import { makeStressGames } from './city/stress';
 import { UI, PlacementInfo } from './ui';
 import { SubmitForm } from './submit';
 import { GENRES } from './constants';
+import { AuthClient } from './auth';
+import { PersonalMenu } from './personal';
 
 async function boot() {
   const loading = document.getElementById('plazaLoading');
@@ -27,7 +29,7 @@ async function boot() {
 
   // 표시용 게임 목록(스트레스 모드면 더미로 교체)
   const games = stress > 0 ? makeStressGames(stress, nowMs) : seed.games.map((g) => ({ ...g, sector: g.sector ?? sectorForGenre(g.genre).id }));
-  const { placed, vacant } = placeCity(games, nowMs);
+  const { placed } = placeCity(games, nowMs);
 
   const canvas = document.getElementById('plazaCanvas') as HTMLCanvasElement;
   const wrap = document.getElementById('canvasWrap') as HTMLElement;
@@ -37,6 +39,7 @@ async function boot() {
   let city: City;
   let ui: UI;
   let submit: SubmitForm;
+  let personal: PersonalMenu | null = null;
   const placementOf = (slug: string): PlacementInfo | null => {
     const p = placed.find((x) => x.game.slug === slug);
     if (!p) return null;
@@ -56,7 +59,6 @@ async function boot() {
   const cb: CityCallbacks = {
     onProxPlay: (slug: string) => ui.openPlay(slug, 'preview'),
     onProxMore: (slug: string) => ui.openBooth(slug),
-    onVacant: (sector: SectorId) => openSubmitForSector(sector),
     onRelay: () => ui.openRelay(),
     onLodChange: () => { /* HUD handled inside City */ },
     onReady: () => {
@@ -73,7 +75,7 @@ async function boot() {
     refreshPlazaSize: () => city.refreshSize(),
     onViewChange: (v) => city.setActive(v === 'plaza'),
     focusGame: (slug) => city.focusGame(slug),
-    logPlay: (slug, source) => city.addPlayLog(slug, source),
+    logPlay: (slug, source) => { city.addPlayLog(slug, source); personal?.recordPlay(slug); },
     placement: placementOf,
   });
   submit = new SubmitForm(ui);
@@ -82,7 +84,18 @@ async function boot() {
   ui.bindPlayButtons();
   submit.init();
 
-  await city.init({ placed, vacant, nowMs, demo: seed.demo, stress });
+  // 개인 메뉴(계정·최근 플레이·맞춤 추천) + Supabase Auth(Google OAuth) — 미설정이어도 콘솔 에러 없이 동작
+  const auth = new AuthClient();
+  await auth.init();
+  personal = new PersonalMenu(seed, {
+    auth,
+    openPlay: (slug, source) => ui.openPlay(slug, source),
+    focusGame: (slug) => ui.focusInCity(slug),
+    toast: (msg) => ui.toast(msg),
+  });
+  personal.init();
+
+  await city.init({ placed, nowMs, demo: seed.demo, stress });
 
   // ---- 딥링크
   const booth = params.get('booth');
@@ -104,7 +117,7 @@ async function boot() {
 
   // e2e/디버그 확인용 훅
   (window as unknown as { __DD: unknown }).__DD = {
-    ui, city, submit, seed, placed: placed as PlacedGame[], stress,
+    ui, city, submit, seed, placed: placed as PlacedGame[], stress, auth, personal,
   };
 }
 

@@ -10,7 +10,7 @@ export interface SectorDef {
   soft: string;        // 밝은 바탕색
   dark: string;        // 진한 글자·테두리색
   landmark: string;    // 랜드마크 이름(문서용)
-  defaultGenre: string; // 입주 대기 → 투고 폼 기본 장르
+  defaultGenre: string; // 장르 지구 칩·?genre= 딥링크 → 투고 폼 기본 장르
 }
 
 export const SECTORS: SectorDef[] = [
@@ -73,15 +73,20 @@ export const CITY = {
   DENSE_LABELS: 60,     // 이 이상이면 HOT/NEW/근접만 라벨
 };
 
-/** 사인포스트 프레임 메타 (process_city_art.py 산출 signpost_frame.webp, 258×384 트림 기준 정규화) */
+/** 사인포스트 프레임 메타 — 원본 signpost_frame.webp(258×384)에서 지붕과 게시판 패널만 잘라
+ *  125×236 캔버스로 재합성한다(나무 테두리 얇게 → 포스터가 푯말의 73%×62% 차지, 기존 36%×39%).
+ *  치수는 재합성 캔버스(125×236) 기준 정규화 좌표. */
 export const SIGNPOST = {
   src: 'assets/city/signpost_frame.webp',
-  fileW: 258,
-  fileH: 384,
-  aspect: 258 / 384,
-  board: { x: 0.31818, y: 0.35103, w: 0.36217, h: 0.38643 },
-  flag: { x: 0.49267, y: 0.00295, w: 0.11437, h: 0.06391 },
-  worldW: 24, // 푯말 프레임 월드 폭(wu) — 링 슬롯 피치 26wu 안에 들어온다
+  fileW: 125,
+  fileH: 236,
+  aspect: 125 / 236,
+  // 원본 258×384 → 재합성 캔버스 125×236 배치
+  roof: { sx: 0, sy: 0, sw: 258, sh: 120, dx: 0, dy: 0, dw: 125, dh: 58 },
+  panel: { sx: 65, sy: 121, sw: 126, sh: 177, dx: 0, dy: 58, dw: 125, dh: 176 },
+  board: { x: 17.9 / 125, y: 72.9 / 236, w: 91.2 / 125, h: 146.2 / 236 },
+  flag: { x: 61.5 / 125, y: 0.5 / 236, w: 15 / 125, h: 11.5 / 236 },
+  worldW: 33, // 푯말 프레임 월드 폭(wu) — LOD1 z=1.0 → 33px, LOD2 z=1.6 → 52.8px
 };
 
 export const SPRITES = {

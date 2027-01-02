@@ -174,7 +174,7 @@ export class SubmitForm {
     return r ? r.value : 'external';
   }
 
-  /** open(sectorGenre?) — 입주 대기 푯말·?genre= 딥링크에서 해당 장르를 미리 선택해 연다 */
+  /** open(sectorGenre?) — 장르 지구 칩·?genre= 딥링크에서 해당 장르를 미리 선택해 연다 */
   open(sectorGenre?: string) {
     const modal = $('submitModal');
     this.restoreDraft();
