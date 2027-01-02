@@ -768,3 +768,47 @@ textarea { resize: vertical; line-height: 1.5; }
 .review-result.is-rejected { background: #F4E6E0; color: #7A4A3A; }
 .review-result.is-approved { background: #DDF1E3; color: #1E6B3A; }
 .review-result .btn { margin-left: auto; }
+
+/* ===== 2차 AI_GW 심층 심사 리포트 (루브릭 v1.0 · report_json.tier2) ===== */
+.tier2 { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 11px 12px; border-radius: 14px; background: #FFFBF4; box-shadow: inset 0 0 0 1.5px rgba(138, 90, 59, 0.22); }
+.tier2.is-pass { background: linear-gradient(180deg, #F4FBF3 0%, #FFFBF4 70%); box-shadow: inset 0 0 0 1.5px rgba(31, 111, 94, 0.35); }
+.tier2.is-reject { background: linear-gradient(180deg, #FFF1EC 0%, #FFFBF4 70%); box-shadow: inset 0 0 0 1.5px rgba(166, 55, 43, 0.35); }
+.tier2-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tier2-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: #3E4A52; color: #FFF6E9; font-size: 11px; font-weight: 900; letter-spacing: -0.01em; }
+.tier2-verdict { display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 900; }
+.tier2-verdict.is-pass { background: #BFE8C9; color: #1E6B3A; }
+.tier2-verdict.is-reject { background: #FAD9D3; color: #A6372B; }
+.tier2-when { font-size: 10.5px; font-weight: 700; color: var(--ink-mute); margin-left: auto; }
+.tier2-scores { display: flex; flex-direction: column; gap: 4px; }
+.tier2-row { display: grid; grid-template-columns: 128px 1fr 48px; align-items: center; gap: 8px; font-size: 11.5px; }
+.tier2-name { font-weight: 800; color: #43382E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tier2-bar { display: block; height: 8px; border-radius: 999px; background: rgba(138, 90, 59, 0.14); overflow: hidden; }
+.tier2-bar i { display: block; height: 100%; border-radius: 999px; }
+.tier2-bar i.is-hi { background: #2E9A7A; }
+.tier2-bar i.is-mid { background: #D9A13B; }
+.tier2-bar i.is-lo { background: #D9705F; }
+.tier2-pts { font-weight: 900; color: var(--walnut-dark); text-align: right; font-variant-numeric: tabular-nums; }
+.tier2-red { font-size: 11.5px; border-radius: 10px; padding: 7px 9px; }
+.tier2-red.is-clean { background: #E7F5EC; color: #1E6B3A; }
+.tier2-red.has-flag { background: #FAD9D3; color: #8F2E22; }
+.tier2-red b { font-weight: 900; }
+.tier2-redlist { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.tier2-sec { font-size: 11.5px; color: #43382E; }
+.tier2-sec > b { display: block; font-weight: 900; color: var(--walnut-dark); margin-bottom: 2px; }
+.tier2-sec p { margin: 0; line-height: 1.5; font-weight: 600; }
+.tier2-bullets, .tier2-simlist { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; line-height: 1.45; font-weight: 600; }
+.tier2-simlist strong { font-weight: 900; color: #43382E; }
+.tier2-muse { border-radius: 12px; padding: 9px 10px; background: linear-gradient(135deg, #FFF0D6 0%, #FFE3EC 100%); box-shadow: inset 0 0 0 1.5px rgba(200, 90, 120, 0.25); display: flex; flex-direction: column; gap: 5px; }
+.tier2-muse-head { font-size: 11px; font-weight: 900; color: #9A3F6A; }
+.tier2-hook { margin: 0; font-size: 13px; font-weight: 900; color: #4A2A36; line-height: 1.4; }
+.tier2-scenes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.tier2-scenes li { display: flex; gap: 6px; align-items: flex-start; font-size: 11.5px; font-weight: 600; color: #5A3B47; }
+.tier2-t { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 1px 5px; border-radius: 6px; background: #6C4229; color: #FFF6E9; font-size: 10.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.tier2-sc { line-height: 1.4; }
+.tier2-foot { display: flex; flex-wrap: wrap; gap: 5px 10px; align-items: center; font-size: 10.5px; font-weight: 700; color: var(--ink-mute); }
+.tier2-ai { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--hanji); color: #5B4736; }
+.tier2-ev { flex: 1 1 180px; min-width: 0; }
+@media (max-width: 420px) {
+  .tier2-row { grid-template-columns: 104px 1fr 44px; gap: 6px; font-size: 11px; }
+  .tier2-when { margin-left: 0; flex-basis: 100%; }
+}

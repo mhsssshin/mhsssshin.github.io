@@ -177,7 +177,7 @@ export class AdminPanel {
     back.type = 'button';
     back.addEventListener('click', () => this.host.openPlaza());
     const title = el('div', 'panel-title');
-    title.append(el('h1', '', '관리자 심사함'), el('p', '', '신청 건 · 자동 QA 리포트 확인 → 승인(라이브 입점) / 반려(사유 필수)'));
+    title.append(el('h1', '', '관리자 심사함'), el('p', '', '신청 건 · 1차 자동 QA + 2차 AI_GW 심층 심사 리포트 확인 → 승인(라이브 입점) / 반려(사유 필수)'));
     head.append(back, title);
     if (session) {
       const user = el('div', 'panel-user');
@@ -264,7 +264,7 @@ export class AdminPanel {
 
     // ---- 자동 QA 리포트
     const qaBox = el('div', 'review-qa');
-    qaBox.append(el('h4', '', `자동 QA 리포트 (${qas.length}건)`));
+    qaBox.append(el('h4', '', `자동 QA · 2차 AI_GW 심층 심사 리포트 (${qas.length}건)`));
     if (!qas.length) {
       qaBox.append(el('p', 'qa-none', '자동 QA 기록이 없어요 — QA 실행 결과(dd_qa_runs)가 등록돼야 승인할 수 있어요.'));
     } else {
@@ -279,6 +279,12 @@ export class AdminPanel {
         line.append(el('span', 'qa-chip', `방향 ${q.orientation_detected || '—'}`));
         line.append(el('span', 'qa-when', `${fmtDateTime(q.checked_at)} · ${q.runner}`));
         run.append(line);
+        // ---- 2차 AI_GW 심층 심사 리포트 (report_json.tier2) — 루브릭 v1.0
+        const rep = (q.report_json || {}) as { tier2?: Tier2Report; stage?: string };
+        if (rep && rep.tier2) {
+          const t2box = buildTier2(rep.tier2, pl);
+          if (t2box) run.append(t2box);
+        }
         const det = el('details', 'qa-detail');
         det.append(el('summary', '', '상세 리포트 JSON 보기'));
         const pre = el('pre', 'qa-json', JSON.stringify(q.report_json, null, 2));
@@ -381,4 +387,176 @@ function makeDd(child: HTMLElement, parent: HTMLElement): HTMLElement {
   const dd = el('dd');
   dd.append(child);
   return dd;
+}
+
+// ============================================================================
+// 2차 AI_GW 심층 심사 (루브릭 v1.0) 리포트 — report_json.tier2
+//   100점 6항목(참신성25·완성도25·첫30초15·비주얼모바일15·리플레이10·사운드손맛10)
+//   + 레드플래그 3종 즉시 반려 + 종합 의견 + 유사도·차별점 + 뮤즈용 보너스 메모
+//   AI 사용 감점 0점(메이커 뱃지로만 표시)
+// ============================================================================
+interface Tier2ScoreMeta { label?: string; max?: number }
+interface Tier2RedFlag { type?: string; label?: string; detail?: string }
+interface Tier2Report {
+  rubric_version?: string;
+  total?: number;
+  scores?: Record<string, number>;
+  score_labels?: Record<string, Tier2ScoreMeta>;
+  red_flags?: Array<Tier2RedFlag | string>;
+  verdict?: string;
+  reason?: string;
+  similar_games?: Array<{ title?: string; similarity?: string; note?: string }>;
+  muse_memo?: { hook?: string; scenes?: Array<{ t?: string; desc?: string } | string> } | string;
+  highlights?: string[];
+  improvements?: string[];
+  evidence?: { played_in_browser?: boolean; devices?: string[]; notes?: string };
+  maker_badge?: string[];
+  ai_tools?: string[];
+  job_id?: string;
+  engine?: string;
+}
+
+const TIER2_ORDER: [string, string, number][] = [
+  ['originality', '참신성·차별점', 25],
+  ['completeness', '완성도 — 버그·밸런스', 25],
+  ['first30', '첫 30초 직관성', 15],
+  ['visual_ui', '비주얼·모바일 UI', 15],
+  ['replay', '리플레이 동기', 10],
+  ['juice', '사운드·손맛(타격감)', 10],
+];
+
+const RED_FLAG_KO: Record<string, string> = {
+  copycat: '기존 입점작 카피캣',
+  malicious: '악성 리다이렉트·과다 광고/결제 유도·저작권 도용',
+  harmful: '유해/선정적 콘텐츠',
+};
+
+function buildTier2(t2: Tier2Report, pl: SubmissionPayload): HTMLElement | null {
+  if (!t2 || typeof t2 !== 'object') return null;
+  const total = Number(t2.total) || 0;
+  const redFlags: Array<Tier2RedFlag | string> = Array.isArray(t2.red_flags) ? t2.red_flags : [];
+  const isPass = t2.verdict === 'pass' && redFlags.length === 0 && total >= 70;
+  const verdictText = redFlags.length
+    ? '즉시 반려 (레드플래그)'
+    : isPass ? '통과 (승인 후보)' : '기준 미달 (70점 미만)';
+
+  const box = el('div', `tier2 ${isPass ? 'is-pass' : 'is-reject'}`);
+  const head = el('div', 'tier2-head');
+  head.append(el('span', 'tier2-badge', '2차 AI_GW 심층 심사'));
+  head.append(el('span', `tier2-verdict ${isPass ? 'is-pass' : 'is-reject'}`, `${verdictText} · ${total}/100`));
+  const meta = [
+    `루브릭 ${t2.rubric_version || 'v1.0'}`,
+    t2.engine ? String(t2.engine) : '',
+    t2.job_id ? 'job ' + String(t2.job_id).slice(0, 8) : '',
+  ].filter(Boolean).join(' · ');
+  head.append(el('span', 'tier2-when', meta));
+  box.append(head);
+
+  // 6항목 점수표
+  const table = el('div', 'tier2-scores');
+  for (const [key, label, max] of TIER2_ORDER) {
+    const sm = t2.score_labels && t2.score_labels[key];
+    const mx = sm && typeof sm.max === 'number' ? sm.max : max;
+    const lab = (sm && sm.label) || label;
+    const sc = Number(t2.scores && t2.scores[key]) || 0;
+    const pct = Math.max(0, Math.min(100, Math.round((sc / Math.max(1, mx)) * 100)));
+    const row = el('div', 'tier2-row');
+    row.append(el('span', 'tier2-name', lab));
+    const bar = el('span', 'tier2-bar');
+    const fill = el('i', pct >= 80 ? 'is-hi' : pct >= 60 ? 'is-mid' : 'is-lo');
+    fill.style.width = `${pct}%`;
+    bar.append(fill);
+    row.append(bar);
+    row.append(el('span', 'tier2-pts', `${sc} / ${mx}`));
+    table.append(row);
+  }
+  box.append(table);
+
+  // 레드플래그 3종
+  const red = el('div', `tier2-red ${redFlags.length ? 'has-flag' : 'is-clean'}`);
+  if (!redFlags.length) {
+    red.append(el('b', '', '🚩 레드플래그 0건'));
+  } else {
+    red.append(el('b', '', `🚩 레드플래그 ${redFlags.length}건 — 점수와 무관하게 즉시 반려`));
+    const ul = el('ul', 'tier2-redlist');
+    for (const r of redFlags) {
+      const li = el('li');
+      if (typeof r === 'string') li.textContent = r;
+      else {
+        const ko = r.label || (r.type ? RED_FLAG_KO[r.type] || r.type : '레드플래그');
+        li.append(el('strong', '', `${ko}: `), el('span', '', r.detail || ''));
+      }
+      ul.append(li);
+    }
+    red.append(ul);
+  }
+  box.append(red);
+
+  // 종합 의견
+  if (t2.reason) {
+    const rs = el('div', 'tier2-sec');
+    rs.append(el('b', '', '종합 의견'), el('p', '', t2.reason));
+    box.append(rs);
+  }
+
+  // 강점·개선 제안
+  const listSec = (title: string, items: string[] | undefined) => {
+    if (!Array.isArray(items) || !items.length) return;
+    const sec = el('div', 'tier2-sec');
+    sec.append(el('b', '', title));
+    const ul = el('ul', 'tier2-bullets');
+    for (const it of items) ul.append(el('li', '', String(it)));
+    sec.append(ul);
+    box.append(sec);
+  };
+  listSec('강점', t2.highlights);
+  listSec('개선 제안', t2.improvements);
+
+  // 유사도·차별점 (기존 입점작·심사 중 신청작 대비)
+  if (Array.isArray(t2.similar_games) && t2.similar_games.length) {
+    const sg = el('div', 'tier2-sec');
+    sg.append(el('b', '', '유사도·차별점 (기존 입점작·심사 중 신청작 대비)'));
+    const ul = el('ul', 'tier2-simlist');
+    for (const g of t2.similar_games) {
+      const li = el('li');
+      li.append(el('strong', '', (g.title || '—') + (g.similarity ? ` · 유사도 ${g.similarity}` : '')));
+      if (g.note) li.append(document.createTextNode(' — ' + g.note));
+      ul.append(li);
+    }
+    sg.append(ul);
+    box.append(sg);
+  }
+
+  // 뮤즈용 보너스 메모 (점수 외)
+  const mm = typeof t2.muse_memo === 'string' ? { hook: t2.muse_memo, scenes: [] as Array<{ t?: string; desc?: string } | string> } : (t2.muse_memo || {});
+  if (mm.hook || (Array.isArray(mm.scenes) && mm.scenes.length)) {
+    const mbox = el('div', 'tier2-muse');
+    mbox.append(el('div', 'tier2-muse-head', '🎬 뮤즈용 보너스 메모 (점수 외) · 한 줄 훅 + 쇼츠/소개 추천 장면'));
+    if (mm.hook) mbox.append(el('p', 'tier2-hook', `“${mm.hook}”`));
+    if (Array.isArray(mm.scenes) && mm.scenes.length) {
+      const ul = el('ul', 'tier2-scenes');
+      for (const sc of mm.scenes) {
+        const li = el('li');
+        if (typeof sc === 'string') li.textContent = sc;
+        else {
+          li.append(el('span', 'tier2-t', sc.t || '–'));
+          li.append(el('span', 'tier2-sc', sc.desc || ''));
+        }
+        ul.append(li);
+      }
+      mbox.append(ul);
+    }
+    box.append(mbox);
+  }
+
+  // 바닥: AI 감점 0(메이커 뱃지) + 검증 근거
+  const foot = el('div', 'tier2-foot');
+  const tools = (t2.maker_badge && t2.maker_badge.length ? t2.maker_badge : (t2.ai_tools && t2.ai_tools.length ? t2.ai_tools : (pl.ai_tools || []))) as string[];
+  foot.append(el('span', 'tier2-ai', `AI 사용 감점 0점 · 메이커 뱃지: ${tools.map((t) => AI_TOOLS[t] || t).join(', ') || '직접 제작'}`));
+  if (t2.evidence && (t2.evidence.played_in_browser !== undefined || t2.evidence.notes)) {
+    const ev = t2.evidence.played_in_browser ? '브라우저 실플레이 확인' : '브라우저 실플레이 미확인(소스·화면 분석)';
+    foot.append(el('span', 'tier2-ev', ev + (t2.evidence.notes ? ' · ' + t2.evidence.notes : '')));
+  }
+  box.append(foot);
+  return box;
 }
