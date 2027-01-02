@@ -607,15 +607,26 @@ function update(dt){
   }
   /* player vs rival */
   const pd=Math.hypot(player.x-r.x,player.y-r.y);
+  /* beam tug-of-war: bigger saucer drains smaller, escape by range/turbo */
+  r.beamTug=Math.max(0,(r.beamTug||0)-dt*2);
+  if(pd<Math.max(R,rR)*1.55&&r.invuln<=0&&player.invuln<=0){
+   r.beamTug=Math.min(1,(r.beamTug||0)+dt*2.2);
+   if(R>rR*1.05){const drain=r.mass*dt*.22;r.mass=Math.max(18,r.mass-drain);player.mass+=drain*.55;
+    r.x+=(player.x-r.x)*dt*.55;r.y+=(player.y-r.y)*dt*.55;
+    if(rnd()<dt*8)floater(r.x,r.y,"DRAINING "+r.name,"#7be495",1.15);}
+   else if(rR>R*1.05&&activeBoost.speed<=0){const drain=player.mass*dt*.16;player.mass=Math.max(24,player.mass-drain);r.mass+=drain*.5;
+    player.x+=(r.x-player.x)*dt*.38;player.y+=(r.y-player.y)*dt*.38;addShake(dt*7);
+    if(rnd()<dt*6)banner("⚠ "+r.name.toUpperCase()+" IS DRAINING YOU!","Turbo away, eat, then come back bigger!");}
+  }
   if(pd<Math.max(R,rR)*.92&&r.invuln<=0){
    if(R>rR*1.12){
     r.done=true;runStats.rivals++;meta.rivalKills++;killStreak++;streakTimer=6;
     const names=["","ABDUCTED!","DOUBLE ABDUCT!","TRIPLE ABDUCT!","RAMPAGE!","GALACTIC MENACE!"];
     banner("🛸 "+(names[Math.min(killStreak,5)]||"ABDUCTED!"),`+${Math.round(r.mass*.3)} mass from ${r.name}`);
-    gainMass(r.mass*.3,null);goalTick("rival");missionTick("rival");sfx('kill');
+    gainMass(r.mass*(r.nemesis?.55:.3),null);if(r.nemesis)banner("👑 REVENGE!","Nemesis saucer devoured — bonus mass!");goalTick("rival");missionTick("rival");sfx('kill');
     burst(r.x,r.y,52,"#37c8e0",true);shockwave(r.x,r.y,"#37c8e0",340);addShake(9);freeze=.09;meta.xp+=25;
    }else if(rR>R*1.12&&player.invuln<=0){
-    player.mass*=.5;player.hp-=16;player.invuln=4;killStreak=0;
+    player.mass*=.5;player.hp-=16;r.nemesis=true;player.invuln=4;killStreak=0;
     banner("💥 BEAMED BY "+r.name.toUpperCase()+"!","You lost half your mass — grow back!");
     sfx('hurt');burst(player.x,player.y,44,"#ff5d73",true);addShake(14);freeze=.12;combo=0;updateCombo();
     player.level=levelFor(player.mass);player.zone=zoneFor(player.level);
@@ -848,7 +859,7 @@ const PALETTES={
  car:["#ff5d73","#37c8e0","#ffd93d","#7c5cff","#37e0a0"],house:["#ffe3b3","#ffd6d6","#d6f0ff","#e6ffd6"],
  building:["#a8c8ec","#c9b8ec","#f2c9a0","#a0d8c8"],tree:["#2e9e5b","#37b24d","#57cc6a"],
 };
-const OUT="rgba(23,50,74,.88)";
+const OUT="rgba(15,35,55,.95)";
 function ell(x,y,rx,ry,fill,stroke,lw){
  ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,6.283);
  if(fill){ctx.fillStyle=fill;ctx.fill()}
@@ -861,13 +872,13 @@ function drawObject(o){
  const p=proj(o.x,o.y,h);
  const z=cam.z,sc=(1-lift*.42);
  if(p.x<-260||p.x>W+260||p.y<-320||p.y>H+260)return;
- const r=o.r*z*sc*1.38;
+ const r=o.r*z*sc*1.72;
  const sp=proj(o.x,o.y,0);
  ell(sp.x,sp.y,o.r*z*1.05,o.r*z*.52,`rgba(18,46,28,${.18-lift*.1})`);
  ell(sp.x,sp.y,o.r*z*.72,o.r*z*.36,`rgba(18,46,28,${.18-lift*.1})`);
  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(o.state==="lift"?Math.sin(o.rot)*.55:Math.sin(time*1.3+o.wob)*.02);
  const gold=o.golden, bodyC=gold?"#ffd93d":null;
- const lw=Math.max(1.8,r*.055);
+ const lw=Math.max(2.6,r*.085);
  switch(o.kind){
   case "hay":{
    ell(0,-r*.55,r,r*.66,gradY(-r*1.2,0,bodyC||"#f7dc8a",bodyC||"#dfae42"),OUT,lw);
@@ -1325,6 +1336,13 @@ function draw(){
   ctx.globalAlpha=1;
  }});
  drawables.sort((a,b)=>a.s-b.s);
+ /* beam tug-of-war links */
+ for(const r of rivals){if((r.beamTug||0)>.05){const a=proj(player.x,player.y,90),b=proj(r.x,r.y,90);
+  ctx.save();ctx.globalAlpha=r.beamTug;ctx.lineCap="round";
+  for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(a.x,a.y);
+   ctx.quadraticCurveTo((a.x+b.x)/2+Math.sin(time*18+k*2)*18,(a.y+b.y)/2-34-k*10,b.x,b.y);
+   ctx.strokeStyle=k?"rgba(255,243,176,.85)":"rgba(123,228,149,.9)";ctx.lineWidth=5-k;ctx.stroke();}
+  ctx.restore();}}
  for(const d of drawables)d.f();
  /* bolts */
  for(const b of bolts){
