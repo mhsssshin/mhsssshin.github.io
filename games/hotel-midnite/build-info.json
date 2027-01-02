@@ -1,15 +1,15 @@
 {
   "portal": "hub",
-  "jsBytes": 182599,
-  "jsGzipBytes": 57041,
-  "assetFiles": 72,
-  "assetBytes": 1788850,
-  "assetGzipBytes": 1790713,
-  "assetInitialFiles": 37,
-  "assetInitialGzipBytes": 1346572,
+  "jsBytes": 181485,
+  "jsGzipBytes": 57171,
+  "assetFiles": 73,
+  "assetBytes": 1807396,
+  "assetGzipBytes": 1809287,
+  "assetInitialFiles": 38,
+  "assetInitialGzipBytes": 1365146,
   "assetLazyFiles": 35,
   "assetLazyGzipBytes": 444141,
-  "initialGzipBytes": 1404423,
-  "totalGzipBytes": 1848564,
-  "builtAt": "2027-01-02T02:35:48.846Z"
+  "initialGzipBytes": 1423127,
+  "totalGzipBytes": 1867268,
+  "builtAt": "2027-01-02T03:13:49.693Z"
 }
