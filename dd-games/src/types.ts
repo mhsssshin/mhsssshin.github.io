@@ -19,6 +19,8 @@ export interface GameReview {
   when: string;
 }
 
+export type GameOrientation = 'portrait' | 'landscape' | 'any';
+
 export interface Game {
   slug: string;
   title: string;
@@ -32,6 +34,8 @@ export interface Game {
   creator: string;
   cover: string;
   play_url: string;
+  /** 권장 방향: landscape = 16:9 가로 전용(세로 화면에서는 16:9 레터박스 + 회전 안내) · any/portrait = 화면을 꽉 채움 */
+  orientation?: GameOrientation;
   slot: number;
   theme: string;
   live_at: string;

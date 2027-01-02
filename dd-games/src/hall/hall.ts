@@ -803,7 +803,7 @@ export class Hall {
       floorCode: hg.floor.code, floorName: hg.floor.name, floorColor: hg.floor.color,
       floorSoft: hg.floor.soft, floorDark: hg.floor.dark,
       rankInFloor: hg.rankInFloor, isTop3: hg.isTop3, topRank: hg.topRank,
-      isNew, isHotToday: g.slug === this.hotTodaySlug,
+      isNew, isHotToday: g.slug === this.hotTodaySlug, orientation: g.orientation ?? 'any',
       aiText: g.ai_tools.map(aiLabel).join(', '), controls: g.controls, creator: g.creator, plays7d: g.stats.plays_7d,
       clipUrl: g.preview_clip_url || null, posterUrl: g.preview_poster_url || null,
     };

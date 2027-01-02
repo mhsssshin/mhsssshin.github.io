@@ -1,5 +1,6 @@
 // 캐비닛 1탭 → 상세 프리뷰 카드 (DOM 오버레이) + 단일 프리뷰 영상 매니저
 import { PreviewVideoManager, PreviewVideoState } from './video';
+import { GameOrientation } from '../types';
 
 export interface ProxGameView {
   slug: string;
@@ -18,6 +19,7 @@ export interface ProxGameView {
   topRank: number;
   isNew: boolean;
   isHotToday: boolean;
+  orientation: GameOrientation;
   aiText: string;
   controls: string;
   creator: string;
@@ -106,6 +108,8 @@ export class ProximityCard {
       chip(`${v.floorCode} ${v.floorName}`, v.floorColor, '#FFF8EC');
       chip(`${v.floorName} ${v.rankInFloor}위`, v.floorSoft, v.floorDark);
       if (v.isNew) chip('NEW', '#8FE3CF', '#1F4A43');
+      if (v.orientation === 'landscape') chip('가로 권장', '#3E4A52', '#FFF6E9');
+      else if (v.orientation === 'portrait') chip('세로 권장', '#3E4A52', '#FFF6E9');
       chip(`AI: ${v.aiText}`, '#E4F5F0', '#2C6A5E');
       this.meta.textContent = `${v.controls} · 만든이 ${v.creator} · 이번 주 ${v.plays7d}판`;
       if (v.clipUrl) {

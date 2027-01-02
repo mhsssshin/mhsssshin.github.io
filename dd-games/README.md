@@ -5,6 +5,32 @@
 
 기준 컨셉: `work/dd-games-concepts/concept-c-2d-sidescroll-v2.png` (2027-01-02 MH가 최종 공간 구조로 확정)
 
+## 2027-01-02 저녁 패치 — 광고 타이틀·메타 + 가로 전용 게임 방향 대응
+
+- **광고/공유 타이틀·메타 교체(`index.html`)**:
+  - `<title>`·`og:title` = `DD 게임즈 — AI 게임이 모이는 우리 동네 오락실`
+  - `description`·`og:description` = `설치 없이 바로 플레이하는 무료 웹게임·AI 인디게임 오락실! 장르별 오락기를 둘러보고, 내가 만든 AI 게임도 올려 보세요.`
+  - 헤더 좌상단은 기존 `DD 게임즈` 유지(모바일 폭 보호) + `>=1024px` 데스크톱에만 얇은 태그라인 `AI 게임이 모이는 우리 동네 오락실` 1줄, `.brand` aria-label에 광고 멘트 포함.
+- **게임별 권장 방향 `orientation` (`data/seed.json`·`src/types.ts`) — 8종 실측(라이브 허브 `games/` 사본을 390×844·844×390에서 직접 렌더)**:
+
+  | slug | orientation | 실측 근거 |
+  |---|---|---|
+  | hotel-midnight | any | 캔버스 390×844 꽉 참(세로 레이아웃 540×동적높이) |
+  | haulerang | landscape | 1280×720 `#stage` 비율 유지 축소 → 세로 390×219(높이 25.9%) 레터박스 |
+  | ball-forge | any | 세로 390×844 꽉 참(390 폭 세로 레이아웃) |
+  | ufo-feast | any | `portrait=H>W*1.1` 세로 카메라·HUD, 390×844 꽉 참 |
+  | marbleworks | any | 390×844 꽉 참(README: landscape first, portrait supported) |
+  | chroma-frontier | any | 390×844 꽉 참(README: landscape + portrait) |
+  | inkwarden | landscape | 1280×720 `#stage`를 `min(w/1280,h/720)`로 축소 → 세로 390×219 |
+  | aegis-core | any | `body.portrait` 세로 모드(상단 16:9 아레나 390×219 + 하단 세로 HUD·터치 조이스틱) |
+
+- **플레이 오버레이(`src/ui.ts`·`index.html`·`assets/style.css`)**:
+  - `orientation=landscape` 게임을 모바일 세로(`innerHeight > innerWidth`)에서 열면 `#playOverlay.is-rotate-hint` → iframe을 16:9(`aspect-ratio:16/9`, 폭 100%)로 어두운 레터박스(`#14100D`) 중앙 정렬 + 상단 안내 바 `가로로 돌리면 크게 플레이할 수 있어요` + `전체화면(가로)` 버튼.
+  - `전체화면(가로)` = `overlay.requestFullscreen()` → `screen.orientation.lock('landscape')`. 미지원/거부(iOS 등)는 조용히 무시(콘솔 에러 0). 닫을 때 fullscreen 해제 + `orientation.unlock()`.
+  - `resize`·`orientationchange`·`matchMedia('(orientation: portrait)')` change·`fullscreenchange`에서 재계산: 가로로 돌리면 안내 바가 자동으로 숨고 iframe이 stage를 꽉 채움, 다시 세로면 16:9+안내 바 복귀.
+  - `portrait`/`any` 게임은 기존과 동일하게 화면 꽉 채움. 배지: 프리뷰 카드 칩·상세 시트 pill에 `가로 권장`(landscape)·`세로 권장`(portrait) — any 게임은 없음. 플레이 바 `← 오락실로` 줄바꿈 방지(`#playBack` nowrap).
+- **검증**: `work/dd-games-hall/e2e/orient_e2e.py` 42/42 + 기존 `hall_e2e.py` 100/100. 스크린샷 `work/dd-games-hall/shots/play-landscape-portrait-mobile.png`·`play-landscape-rotated-mobile.png`·`play-any-portrait-mobile.png`·`header-desktop-tagline.png`.
+
 ## 이번 버전 (2027-01-02 C안 — 정면 2D 횡스크롤 개편)
 
 - **공간 엔진 교체(`src/hall/`)**: 방사형 도시(v2.0) → **완전 정면 2D 입면도 횡스크롤 복도**(원근·쿼터뷰·핀치 줌·원형 미니맵 없음).

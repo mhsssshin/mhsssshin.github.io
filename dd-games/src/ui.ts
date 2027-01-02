@@ -1,4 +1,4 @@
-import { Game, LocalReview, SeedData } from './types';
+import { Game, GameOrientation, LocalReview, SeedData } from './types';
 import { GENRES, aiLabel, formatDate, genreLabel } from './constants';
 import { FLOORS, GENRE_FLOORS, floorForGenre } from './hall/constants';
 import { HotEntry, bayesRating, computeHot, hotGameSlug, isNew } from './ranking';
@@ -447,6 +447,8 @@ export class UI {
       pills.append(el('span', 'pill pill-genre', genreLabel(g.genre)));
     }
     pills.append(el('span', 'pill pill-ai', `AI: ${g.ai_tools.map(aiLabel).join(', ')}`));
+    if (g.orientation === 'landscape') pills.append(el('span', 'pill pill-orient', '가로 권장'));
+    else if (g.orientation === 'portrait') pills.append(el('span', 'pill pill-orient', '세로 권장'));
     if (g.slug === this.hotSlug) pills.append(el('span', 'pill pill-hot', '오늘 HOT'));
     if (g.weekly_pick) pills.append(el('span', 'pill pill-pick', '로댕동 픽'));
     q('#sheetTagline').textContent = g.tagline;
@@ -589,11 +591,13 @@ export class UI {
 
   // ------------------------------------------------------------ play overlay
   private playSlug = '';
+  private playOrientation: GameOrientation = 'any';
 
   openPlay(slug: string, source = 'plaza') {
     const g = this.game(slug);
     if (!g) return;
     this.playSlug = slug;
+    this.playOrientation = g.orientation ?? 'any';
     this.host.logPlay?.(slug, source);
     this.closeBooth();
     const overlay = q('#playOverlay');
@@ -607,17 +611,55 @@ export class UI {
     frame.onload = () => { loading.hidden = true; };
     (q<HTMLAnchorElement>('#playNewTab')).href = g.play_url;
     window.setTimeout(() => { if (!q('#playOverlay').hidden) loading.classList.add('is-slow'); }, 1800);
+    overlay.dataset.orientation = this.playOrientation;
     overlay.hidden = false;
     document.body.classList.add('modal-open');
+    this.syncPlayOrientation();
   }
 
   closePlay() {
     const overlay = q('#playOverlay');
     if (overlay.hidden) return;
     overlay.hidden = true;
+    overlay.classList.remove('is-rotate-hint');
+    q('#playRotateBar').hidden = true;
     q<HTMLIFrameElement>('#playFrame').src = 'about:blank';
     document.body.classList.remove('modal-open');
+    this.exitPlayFullscreen();
     this.host.refreshPlazaSize();
+  }
+
+  /** 가로 전용(landscape) 게임을 세로 화면에서 열었을 때만 16:9 레터박스 + 회전 안내 바를 켠다. 기기를 가로로 돌리면 자동으로 풀리고 꽉 찬다. */
+  private syncPlayOrientation() {
+    const overlay = q('#playOverlay');
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const need = !overlay.hidden && this.playOrientation === 'landscape' && isPortrait;
+    overlay.classList.toggle('is-rotate-hint', need);
+    q('#playRotateBar').hidden = !need;
+  }
+
+  /** 전체화면(가로): Fullscreen API → Screen Orientation lock('landscape'). iOS Safari 등 미지원은 조용히 무시. */
+  private async enterLandscapeFullscreen() {
+    const overlay = q('#playOverlay') as HTMLElement & { webkitRequestFullscreen?: () => void };
+    try {
+      if (!document.fullscreenElement) {
+        if (typeof overlay.requestFullscreen === 'function') await overlay.requestFullscreen();
+        else if (typeof overlay.webkitRequestFullscreen === 'function') overlay.webkitRequestFullscreen();
+      }
+    } catch { /* fullscreen 미지원 — 무시 */ }
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') await screen.orientation.lock('landscape');
+    } catch { /* orientation lock 미지원(데스크톱·iOS) — 무시 */ }
+    this.syncPlayOrientation();
+  }
+
+  private exitPlayFullscreen() {
+    try {
+      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') void document.exitFullscreen().catch(() => {});
+    } catch { /* ignore */ }
+    try {
+      if (screen.orientation && typeof screen.orientation.unlock === 'function') screen.orientation.unlock();
+    } catch { /* ignore */ }
   }
 
   nextGame() {
@@ -632,6 +674,18 @@ export class UI {
     q('#playBack').addEventListener('click', () => this.closePlay());
     q('#playNext').addEventListener('click', () => this.nextGame());
     q('#playCancel').addEventListener('click', () => this.closePlay());
+    q('#playRotateFs').addEventListener('click', () => { void this.enterLandscapeFullscreen(); });
+    const onOrient = () => this.syncPlayOrientation();
+    window.addEventListener('resize', onOrient);
+    window.addEventListener('orientationchange', onOrient);
+    document.addEventListener('fullscreenchange', onOrient);
+    if (typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(orientation: portrait)');
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onOrient);
+      else if (typeof (mq as MediaQueryList & { addListener?: (cb: () => void) => void }).addListener === 'function') {
+        (mq as MediaQueryList & { addListener: (cb: () => void) => void }).addListener(onOrient);
+      }
+    }
   }
 
   toast(msg: string) {
