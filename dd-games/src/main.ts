@@ -1,8 +1,8 @@
 import { SeedData } from './types';
-import { City, CityCallbacks } from './city/city';
-import { placeCity, PlacedGame } from './city/polar';
-import { SECTOR_BY_ID, SectorId, sectorForGenre } from './city/constants';
-import { makeStressGames } from './city/stress';
+import { Hall, HallCallbacks } from './hall/hall';
+import { placeHall, HallGame } from './hall/place';
+import { FLOORS, FLOOR_BY_ID, FloorId, GENRE_FLOORS, resolveFloor } from './hall/constants';
+import { makeStressGames } from './hall/stress';
 import { UI, PlacementInfo } from './ui';
 import { SubmitForm } from './submit';
 import { GENRES } from './constants';
@@ -18,7 +18,7 @@ async function boot() {
     seed = (await res.json()) as SeedData;
   } catch (err) {
     const sub = document.querySelector('#plazaLoading .loading-sub');
-    if (sub) sub.textContent = '도시 데이터를 불러오지 못했어요. 새로고침해 주세요.';
+    if (sub) sub.textContent = '오락실 데이터를 불러오지 못했어요. 새로고침해 주세요.';
     console.error('[DD] seed load failed', err);
     return;
   }
@@ -28,39 +28,39 @@ async function boot() {
   const nowMs = new Date(seed.generated_at).getTime() || Date.now();
 
   // 표시용 게임 목록(스트레스 모드면 더미로 교체)
-  const games = stress > 0 ? makeStressGames(stress, nowMs) : seed.games.map((g) => ({ ...g, sector: g.sector ?? sectorForGenre(g.genre).id }));
-  const { placed } = placeCity(games, nowMs);
+  const games = stress > 0 ? makeStressGames(stress, nowMs) : seed.games.map((g) => ({ ...g }));
+  const { placed, byFloor, top3 } = placeHall(games, nowMs, stress);
 
   const canvas = document.getElementById('plazaCanvas') as HTMLCanvasElement;
   const wrap = document.getElementById('canvasWrap') as HTMLElement;
-  const minimap = document.getElementById('minimapCanvas') as HTMLCanvasElement;
   const proxEl = document.getElementById('proxCard') as HTMLElement;
 
-  let city: City;
+  let hall: Hall;
   let ui: UI;
   let submit: SubmitForm;
   let personal: PersonalMenu | null = null;
+
   const placementOf = (slug: string): PlacementInfo | null => {
     const p = placed.find((x) => x.game.slug === slug);
     if (!p) return null;
     return {
-      ring: p.ring, rankInSector: p.rankInSector, sectorId: p.sector.id,
-      sectorName: p.sector.name, sectorColor: p.sector.color, sectorSoft: p.sector.soft, sectorDark: p.sector.dark,
-      rankScore: p.rankScore,
+      floorId: p.floor.id, floorCode: p.floor.code, floorName: p.floor.name,
+      floorIndex: FLOORS.findIndex((f) => f.id === p.floor.id),
+      floorColor: p.floor.color, floorSoft: p.floor.soft, floorDark: p.floor.dark,
+      rankInFloor: p.rankInFloor, floorCount: p.floorCount, rankScore: p.rankScore,
+      topRank: p.topRank, isTop3: p.isTop3,
     };
   };
 
-  const openSubmitForSector = (sectorId: string) => {
-    const def = SECTOR_BY_ID[sectorId as SectorId];
-    const genre = def ? def.defaultGenre : sectorId;
-    submit.open(GENRES[genre] ? genre : undefined);
-  };
+  const openSubmit = (genre: string | undefined) => submit.open(genre && GENRES[genre] ? genre : undefined);
 
-  const cb: CityCallbacks = {
-    onProxPlay: (slug: string) => ui.openPlay(slug, 'preview'),
+  const cb: HallCallbacks = {
+    onProxPlay: (slug: string) => { hall.dismissProx(); ui.openPlay(slug, 'preview'); },
     onProxMore: (slug: string) => ui.openBooth(slug),
     onRelay: () => ui.openRelay(),
-    onLodChange: () => { /* HUD handled inside City */ },
+    onBoard: () => ui.openBoard(),
+    onSubmitGenre: (genre: string) => openSubmit(genre),
+    onFloorChange: () => ui.closeElevator(),
     onReady: () => {
       (window as unknown as { __ddReadyAt: number }).__ddReadyAt = Math.round(performance.now());
       if (loading) {
@@ -70,12 +70,12 @@ async function boot() {
     },
   };
 
-  city = new City(canvas, wrap, minimap, proxEl, cb);
+  hall = new Hall(canvas, wrap, proxEl, cb);
   ui = new UI(seed, {
-    refreshPlazaSize: () => city.refreshSize(),
-    onViewChange: (v) => city.setActive(v === 'plaza'),
-    focusGame: (slug) => city.focusGame(slug),
-    logPlay: (slug, source) => { city.addPlayLog(slug, source); personal?.recordPlay(slug); },
+    refreshPlazaSize: () => hall.refreshSize(),
+    onViewChange: (v) => hall.setActive(v === 'plaza'),
+    focusGame: (slug) => hall.focusGame(slug),
+    logPlay: (slug, source) => { hall.addPlayLog(slug, source); personal?.recordPlay(slug); },
     placement: placementOf,
   });
   submit = new SubmitForm(ui);
@@ -90,34 +90,36 @@ async function boot() {
   personal = new PersonalMenu(seed, {
     auth,
     openPlay: (slug, source) => ui.openPlay(slug, source),
-    focusGame: (slug) => ui.focusInCity(slug),
+    focusGame: (slug) => ui.focusInSpace(slug),
     toast: (msg) => ui.toast(msg),
   });
   personal.init();
 
-  await city.init({ placed, nowMs, demo: seed.demo, stress });
+  // 딥링크: ?floor=action|3F|3 · ?booth=slug
+  const floorParam = resolveFloor(params.get('floor'));
+  const startFloor: FloorId = floorParam ? floorParam.id : (stress > 0 ? (byFloor.get('action')?.length ? 'action' : 'lobby') : 'lobby');
 
-  // ---- 딥링크
+  await hall.init({
+    placed, byFloor, top3, nowMs, demo: seed.demo, stress,
+    hotTodaySlug: ui.hotSlug, startFloor,
+  });
+
   const booth = params.get('booth');
-  const sector = params.get('sector');
   const view = params.get('view');
   const genre = params.get('genre');
   if (booth && placed.some((p) => p.game.slug === booth)) {
-    window.setTimeout(() => city.focusGame(booth), 120);
-    if (view !== 'list') city.addPlayLog(booth, 'review');
-  } else if (sector && SECTOR_BY_ID[sector as SectorId]) {
-    window.setTimeout(() => city.warpSector(sector), 80);
-  } else if (view === 'city' || view === 'fit') {
-    city.fitAll(0);
+    window.setTimeout(() => hall.focusGame(booth), 120);
+    if (view !== 'list') hall.addPlayLog(booth, 'review');
   }
   if (genre && GENRES[genre]) {
-    window.setTimeout(() => openSubmitForSector(genre), 200);
+    window.setTimeout(() => openSubmit(genre), 200);
   }
   if (view === 'list') ui.setView('list', false);
 
   // e2e/디버그 확인용 훅
   (window as unknown as { __DD: unknown }).__DD = {
-    ui, city, submit, seed, placed: placed as PlacedGame[], stress, auth, personal,
+    ui, hall, city: hall, submit, seed, placed: placed as HallGame[], stress, auth, personal,
+    floors: FLOORS, genres: GENRE_FLOORS, FLOOR_BY_ID,
   };
 }
 

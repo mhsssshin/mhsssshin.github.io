@@ -1,4 +1,4 @@
-// LOD2 근접 상세 카드 (DOM 오버레이) + 단일 프리뷰 영상 매니저 (PRD v2 §4.3)
+// 캐비닛 1탭 → 상세 프리뷰 카드 (DOM 오버레이) + 단일 프리뷰 영상 매니저
 import { PreviewVideoManager, PreviewVideoState } from './video';
 
 export interface ProxGameView {
@@ -8,16 +8,16 @@ export interface ProxGameView {
   rating: number;
   reviewCount: number;
   cover: string;          // 16:9 가로 커버 (포스터 폴백)
-  sectorName: string;
-  sectorColor: string;
-  sectorSoft: string;
-  sectorDark: string;
-  rankInSector: number;
-  ring: number;
+  floorCode: string;      // '2F'
+  floorName: string;      // '액션'
+  floorColor: string;
+  floorSoft: string;
+  floorDark: string;
+  rankInFloor: number;
+  isTop3: boolean;
+  topRank: number;
   isNew: boolean;
-  moved: boolean;
-  movedFromRing: number | null;
-  isTopHot: boolean;
+  isHotToday: boolean;
   aiText: string;
   controls: string;
   creator: string;
@@ -71,9 +71,9 @@ export class ProximityCard {
     this.playBtn.addEventListener('click', () => { if (this.cur && this.cb) this.cb.onPlay(this.cur.slug); });
     this.moreBtn.addEventListener('click', () => { if (this.cur && this.cb) this.cb.onMore(this.cur.slug); });
     this.closeBtn.addEventListener('click', () => { if (this.cur && this.cb) this.cb.onClose(this.cur.slug); });
-    // 미디어 프레임 탭 = 바로 플레이
     this.media.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('#proxPlayOverlay') || (e.target as HTMLElement).tagName === 'VIDEO' || (e.target as HTMLElement).id === 'proxPoster') {
+      const t = e.target as HTMLElement;
+      if (t.closest('#proxPlayOverlay') || t.tagName === 'VIDEO' || t.id === 'proxPoster') {
         if (this.cur && this.cb) this.cb.onPlay(this.cur.slug);
       }
     });
@@ -101,14 +101,13 @@ export class ProximityCard {
         s.style.color = fg;
         this.chips.appendChild(s);
       };
-      if (v.isTopHot) chip('오늘 HOT', '#FF7A52', '#FFF8EC');
-      chip(`${v.sectorName} ${v.rankInSector}위`, v.sectorSoft, v.sectorDark);
-      chip(`Ring ${v.ring}`, '#F3E6CF', '#6C4229');
+      if (v.isHotToday) chip('오늘 HOT', '#FF7A52', '#FFF8EC');
+      if (v.isTop3) chip(`명예의 전당 TOP ${v.topRank}`, '#F4D06F', '#6C4229');
+      chip(`${v.floorCode} ${v.floorName}`, v.floorColor, '#FFF8EC');
+      chip(`${v.floorName} ${v.rankInFloor}위`, v.floorSoft, v.floorDark);
       if (v.isNew) chip('NEW', '#8FE3CF', '#1F4A43');
-      if (v.moved) chip(v.movedFromRing ? `이사 ${v.movedFromRing}→${v.ring}링` : '이사', '#F4D06F', '#6C4229');
       chip(`AI: ${v.aiText}`, '#E4F5F0', '#2C6A5E');
       this.meta.textContent = `${v.controls} · 만든이 ${v.creator} · 이번 주 ${v.plays7d}판`;
-      // 미디어: 클립이 있으면 영상, 없으면 정지 커버(부드러운 프리뷰 모션) 폴백
       if (v.clipUrl) {
         this.media.dataset.media = 'video';
         this.poster.hidden = true;
@@ -120,7 +119,6 @@ export class ProximityCard {
         if (this.poster.getAttribute('src') !== v.cover) this.poster.src = v.cover;
         this.poster.alt = `${v.title} 미리보기 포스터`;
         this.poster.hidden = false;
-        // 폴백 모션 재시작
         this.poster.classList.remove('is-anim');
         void this.poster.offsetWidth;
         this.poster.classList.add('is-anim');

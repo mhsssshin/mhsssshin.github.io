@@ -404,68 +404,58 @@ textarea { resize: vertical; line-height: 1.5; }
 
 .guide-hint { bottom: 66px; max-width: calc(100% - 120px); overflow: hidden; text-overflow: ellipsis; }
 
-/* 상단 HUD */
-.city-hud-top {
-  position: absolute; top: 8px; left: 8px; right: 104px; z-index: 9;
+/* 상단 층 칩 HUD (정면 2D 오락실 복도 C안) */
+.hall-hud-top {
+  position: absolute; top: 8px; left: 8px; right: 8px; z-index: 9;
   display: flex; flex-direction: column; gap: 6px; pointer-events: none;
 }
-.city-hud-top > * { pointer-events: auto; }
-.lod-chips {
-  display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px;
-  background: rgba(255, 250, 240, 0.93); border-radius: 999px;
-  box-shadow: 0 3px 10px rgba(90, 60, 30, 0.18), inset 0 0 0 1px rgba(138, 90, 59, 0.18);
+.hall-hud-top > * { pointer-events: auto; }
+.floor-chips {
+  display: flex; gap: 2px; padding: 3px; align-self: flex-start; max-width: 100%;
+  background: rgba(255, 250, 240, 0.95); border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(90, 60, 30, 0.2), inset 0 0 0 1px rgba(138, 90, 59, 0.18);
   backdrop-filter: blur(6px);
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x;
 }
-.lod-chip {
-  border: 0; background: transparent; color: #7A614D; font-weight: 800; font-size: 12px;
-  padding: 6px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s;
-}
-.lod-chip.is-on { background: linear-gradient(180deg, #FF9A78, #E86A5A); color: #FFF6E9; box-shadow: 0 2px 6px rgba(232, 106, 90, 0.35); }
-.sector-chips {
-  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  padding: 2px 2px 5px; margin-right: -4px; touch-action: pan-x;
-}
-.sector-chips::-webkit-scrollbar { display: none; }
-.sector-chip {
+.floor-chips::-webkit-scrollbar { display: none; }
+.floor-chip {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; border: 0; cursor: pointer; white-space: nowrap;
-  background: rgba(255, 250, 240, 0.94); color: #4C3A2C; border-radius: 999px; padding: 6px 11px;
-  font-size: 12px; font-weight: 800;
-  box-shadow: 0 2px 8px rgba(90, 60, 30, 0.16), inset 0 0 0 1px rgba(138, 90, 59, 0.16);
+  background: transparent; color: #7A614D; font-weight: 800; font-size: 12px; padding: 6px 10px; border-radius: 999px;
+  transition: background .15s, color .15s;
 }
-.sector-chip.is-on { background: #6C4229; color: #FFF6E9; }
-.sector-chip.is-all.is-on { background: rgba(62, 74, 82, 0.94); color: #FFF6E9; box-shadow: 0 2px 8px rgba(40, 30, 20, 0.25); }
-.sector-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75); flex: 0 0 auto; }
-
-/* 원형 미니맵 */
-.minimap-wrap {
-  position: absolute; top: 8px; right: 8px; z-index: 9; width: 104px; height: 104px; border-radius: 50%;
-  background: #F6EDD9; box-shadow: 0 5px 16px rgba(60, 40, 20, 0.28), 0 0 0 2px rgba(255, 250, 240, 0.9);
+.floor-chip.is-on { background: linear-gradient(180deg, #FF9A78, #E86A5A); color: #FFF6E9; box-shadow: 0 2px 6px rgba(232, 106, 90, 0.35); }
+.floor-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8); flex: 0 0 auto; }
+.floor-chip.is-on .floor-dot { box-shadow: 0 0 0 1.5px rgba(255, 246, 233, 0.9); }
+.fc-count {
+  font-style: normal; font-size: 10px; font-weight: 900; min-width: 15px; height: 15px; padding: 0 4px;
+  display: inline-grid; place-items: center; border-radius: 999px; background: rgba(138, 90, 59, 0.16); color: #5F3A22;
 }
-#minimapCanvas { width: 104px; height: 104px; display: block; border-radius: 50%; touch-action: none; cursor: pointer; }
-@media (max-width: 420px) {
-  .minimap-wrap { width: 88px; height: 88px; }
-  #minimapCanvas { width: 88px; height: 88px; }
-  .city-hud-top { right: 94px; }
-}
-
-/* 확대·축소·전체보기 */
-.zoom-controls { position: absolute; right: 10px; top: 120px; z-index: 9; display: flex; flex-direction: column; gap: 6px; }
-.zoom-controls button {
-  width: 42px; height: 42px; border-radius: 14px; border: 0; cursor: pointer; display: grid; place-items: center;
-  background: rgba(255, 250, 240, 0.95); color: #6C4229; font-size: 20px; font-weight: 900; line-height: 1;
-  box-shadow: 0 3px 10px rgba(90, 60, 30, 0.22), inset 0 0 0 1.5px rgba(138, 90, 59, 0.2);
-}
-.zoom-controls button:active { transform: translateY(1px); }
-@media (max-width: 420px) {
-  .zoom-controls { top: 102px; }
-}
+.floor-chip.is-on .fc-count { background: rgba(255, 246, 233, 0.28); color: #FFF6E9; }
 @media (min-width: 1024px) {
-  .zoom-controls { top: 136px; bottom: auto; right: 16px; }
-  .city-hud-top { left: 14px; top: 12px; right: 130px; }
-  .minimap-wrap { top: 12px; right: 14px; width: 112px; height: 112px; }
-  #minimapCanvas { width: 112px; height: 112px; }
+  .hall-hud-top { left: 14px; top: 12px; right: 14px; }
+  .floor-chip { font-size: 13px; padding: 7px 13px; }
   .guide-hint { bottom: 16px; }
 }
+
+/* 엘리베이터 층 선택 모달 */
+.elev-list { display: flex; flex-direction: column; gap: 7px; }
+.elev-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; border: 0; cursor: pointer; text-align: left;
+  background: #F8EEDC; border-radius: 14px; padding: 9px 10px; transition: transform .1s, box-shadow .12s;
+  box-shadow: inset 0 0 0 1.5px rgba(138, 90, 59, 0.12);
+}
+.elev-row:active { transform: translateY(1px); }
+.elev-row.is-on { background: #FFF3DA; box-shadow: inset 0 0 0 2px rgba(232, 106, 90, 0.65); }
+.elev-code {
+  flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  color: #FFF8EC; font-weight: 900; font-size: 15px; letter-spacing: -0.02em; box-shadow: 0 2px 6px rgba(60, 40, 20, 0.25);
+}
+.elev-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.elev-mid strong { font-size: 14px; font-weight: 900; color: #33281F; }
+.elev-mid em { font-style: normal; font-size: 11px; color: var(--ink-mute); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elev-right { flex: 0 0 auto; font-size: 11.5px; font-weight: 900; color: var(--lantern-red); white-space: nowrap; }
+.elev-row.is-on .elev-right { color: #1F7F6C; }
+
 
 /* LOD2 근접 상세 카드 */
 .prox-card {

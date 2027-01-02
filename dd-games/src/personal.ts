@@ -7,7 +7,7 @@
  * - 향후 Supabase `play_history` 동기화 훅 인터페이스(PlayHistorySync) 포함 — 지금은 로컬 전용.
  */
 import { Game, SeedData } from './types';
-import { placeCity } from './city/polar';
+import { placeHall } from './hall/place';
 import { AuthClient, AuthSession } from './auth';
 
 export const RECENT_PLAYS_KEY = 'ddGames.recentPlays.v1';
@@ -185,9 +185,9 @@ export class PersonalMenu {
     if (this.isOpen()) this.render();
   }
 
-  /** 최근 플레이 장르 가중치 + 미플레이/오래된 게임 우선 + rank_score → 최대 4개 (+추천 이유) */
+  /** 최근 플레이 장르(층) 가중치 + 미플레이/오래된 게임 우선 + rank_score → 최대 4개 (+추천 이유) */
   recommend(nowMs: number = Date.now()): { game: Game; reason: string; score: number }[] {
-    const placed = placeCity(this.seed.games, this.seedNow).placed;
+    const placed = placeHall(this.seed.games, this.seedNow, 0).placed;
     const plays = this.store.list();
     const weights = new Map<string, number>();
     const playedAt = new Map<string, number>();
@@ -197,11 +197,11 @@ export class PersonalMenu {
       const t = Date.parse(r.playedAt) || 0;
       const days = Math.max(0, (nowMs - t) / 86400000);
       const recency = 1 / (1 + days / 7); // 최근일수록 가중
-      weights.set(p.sector.id, (weights.get(p.sector.id) || 0) + r.count * recency);
+      weights.set(p.floor.id, (weights.get(p.floor.id) || 0) + r.count * recency);
       playedAt.set(r.gameId, Math.max(playedAt.get(r.gameId) || 0, t));
     }
     const scored = placed.map((p) => {
-      const w = weights.get(p.sector.id) || 0;
+      const w = weights.get(p.floor.id) || 0;
       let score = w * 40 + p.rankScore * 0.45;
       const last = playedAt.get(p.game.slug);
       if (last == null) score += 12; // 미플레이 우선
@@ -211,14 +211,14 @@ export class PersonalMenu {
       }
       return { p, w, score };
     });
-    scored.sort((a, b) => b.score - a.score || a.p.hotRank - b.p.hotRank);
+    scored.sort((a, b) => b.score - a.score || a.p.topRank - b.p.topRank);
     return scored.slice(0, REC_MAX).map(({ p, w, score }) => {
-      const secName = p.sector.name;
+      const fName = p.floor.name;
       let reason: string;
-      if (w > 0) reason = `${secName}를 즐겨 하셔서 추천`;
-      else if (p.hotRank === 1) reason = '인기 1위 추천';
-      else if (p.rankInSector === 1) reason = `${secName} 인기 1위 추천`;
-      else reason = `인기 ${p.hotRank}위 추천`;
+      if (w > 0) reason = `${fName} 층 게임을 즐겨 하셔서 추천`;
+      else if (p.topRank === 1) reason = '인기 1위 추천';
+      else if (p.rankInFloor === 1) reason = `${fName} 층 인기 1위 추천`;
+      else reason = `인기 ${p.topRank}위 추천`;
       return { game: p.game, reason, score: Math.round(score * 10) / 10 };
     });
   }
@@ -272,9 +272,9 @@ export class PersonalMenu {
     const acts = el('div', 'pcard-actions');
     const play = el('button', 'btn btn-play btn-sm', '▶ 바로 플레이');
     play.type = 'button'; play.dataset.act = 'play'; play.dataset.slug = g.slug;
-    const city = el('button', 'btn btn-ghost btn-sm', '도시에서 보기');
-    city.type = 'button'; city.dataset.act = 'city'; city.dataset.slug = g.slug;
-    acts.append(play, city);
+    const space = el('button', 'btn btn-ghost btn-sm', '오락실에서 보기');
+    space.type = 'button'; space.dataset.act = 'city'; space.dataset.slug = g.slug;
+    acts.append(play, space);
     body.append(title, sub, acts);
     art.append(img, body);
     return art;
@@ -322,7 +322,7 @@ export class PersonalMenu {
     recent.append(rhead);
     const plays = this.store.list().slice(0, RECENT_MAX_SHOWN);
     if (!plays.length) {
-      recent.append(el('p', 'personal-empty', '아직 플레이 기록이 없어요 — 도시에서 게임을 한 판 해 보세요!'));
+      recent.append(el('p', 'personal-empty', '아직 플레이 기록이 없어요 — 오락실에서 게임을 한 판 해 보세요!'));
     } else {
       const list = el('div', 'pcard-list');
       for (const r of plays) {

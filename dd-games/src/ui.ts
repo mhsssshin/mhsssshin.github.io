@@ -1,17 +1,21 @@
 import { Game, LocalReview, SeedData } from './types';
 import { GENRES, aiLabel, formatDate, genreLabel } from './constants';
-import { SECTOR_BY_ID, sectorForGenre } from './city/constants';
+import { FLOORS, GENRE_FLOORS, floorForGenre } from './hall/constants';
 import { HotEntry, bayesRating, computeHot, hotGameSlug, isNew } from './ranking';
 
 export interface PlacementInfo {
-  ring: number;
-  rankInSector: number;
-  sectorId: string;
-  sectorName: string;
-  sectorColor: string;
-  sectorSoft: string;
-  sectorDark: string;
+  floorId: string;
+  floorCode: string;
+  floorName: string;
+  floorIndex: number;
+  floorColor: string;
+  floorSoft: string;
+  floorDark: string;
+  rankInFloor: number;
+  floorCount: number;
   rankScore: number;
+  topRank: number;
+  isTop3: boolean;
 }
 
 export interface UIHost {
@@ -94,6 +98,7 @@ export class UI {
         else if (target === 'relay') this.closeModal('#relayModal');
         else if (target === 'personal') this.closeModal('#personalModal');
         else if (target === 'auth') this.closeModal('#authModal');
+        else if (target === 'elevator') this.closeModal('#elevatorModal');
         else if (target === 'play') this.closePlay();
       });
     });
@@ -111,6 +116,7 @@ export class UI {
         if (!q('#personalModal').hidden) { this.closeModal('#personalModal'); return; }
         if (!q('#submitModal').hidden) { this.closeModal('#submitModal'); return; }
         if (!q('#relayModal').hidden) { this.closeModal('#relayModal'); return; }
+        if (!q('#elevatorModal').hidden) { this.closeModal('#elevatorModal'); return; }
         if (!q('#boardModal').hidden) { this.closeModal('#boardModal'); }
       }
     });
@@ -123,11 +129,17 @@ export class UI {
     this.setView(saved === 'list' ? 'list' : 'plaza', false);
   }
 
-  /** 푯말로 이동(도시) 또는 상세 시트 열기 */
+  /** 오락기로 이동(공간) 또는 상세 시트 열기 */
   focusOrOpen(slug: string) {
     if (!slug) return;
     if (this.host.focusGame && document.body.dataset.view === 'plaza') this.host.focusGame(slug);
-    else this.openBooth(slug);
+    else { this.setView('plaza', false); window.setTimeout(() => this.host.focusGame?.(slug), 30); }
+  }
+
+  /** 엘리베이터 층 선택 모달 닫기 (층 이동 직후) */
+  closeElevator() {
+    const m = document.getElementById('elevatorModal');
+    if (m && !m.hidden) this.closeModal('#elevatorModal');
   }
 
   // ------------------------------------------------------------ static bits
@@ -145,12 +157,12 @@ export class UI {
     const box = q('#boothMirrors');
     box.textContent = '';
     for (const g of this.games) {
-      const b = el('button', '', `${g.title} — ★${g.stats.rating.toFixed(1)} — 푯말로 이동`);
+      const b = el('button', '', `${g.title} — ★${g.stats.rating.toFixed(1)} — 오락기로 이동`);
       b.type = 'button';
       b.addEventListener('click', () => this.focusOrOpen(g.slug));
       box.append(b);
     }
-    const relay = el('button', '', '함께 만드는 게임 — 릴레이 정자 안내');
+    const relay = el('button', '', '함께 만드는 게임 — 릴레이 PC 안내');
     relay.type = 'button';
     relay.addEventListener('click', () => this.openRelay());
     box.append(relay);
@@ -206,17 +218,16 @@ export class UI {
         });
         return b;
       };
-      const allBtn = mk('all', '전체 지구');
+      const allBtn = mk('all', '전체 층');
       allBtn.classList.add('is-on');
       gc.append(allBtn);
-      for (const [id, sec] of Object.entries(SECTOR_BY_ID)) gc.append(mk(id, sec.name, sec.color));
-      for (const [k, label] of [['rhythm', '리듬'], ['other', '기타']] as [string, string][]) gc.append(mk(k, label, GENRES[k] ? '#B49A80' : undefined));
+      for (const f of GENRE_FLOORS) gc.append(mk(f.id, `${f.code} ${f.name}`, f.color));
       this.listBuilt = true;
     }
 
     const hotScore = new Map<string, number>();
     this.hot.forEach((h) => hotScore.set(h.game.slug, h.score));
-    const secOf = (g: Game) => (g.sector && SECTOR_BY_ID[g.sector as keyof typeof SECTOR_BY_ID]) ? SECTOR_BY_ID[g.sector as keyof typeof SECTOR_BY_ID].id : sectorForGenre(g.genre).id;
+    const secOf = (g: Game) => floorForGenre(g.genre).id;
 
     let list = this.games.filter((g) => this.genre === 'all' || secOf(g) === this.genre);
     if (this.sort === 'hot') list = [...list].sort((a, b) => (hotScore.get(b.slug) ?? -1) - (hotScore.get(a.slug) ?? -1));
@@ -224,12 +235,12 @@ export class UI {
     else if (this.sort === 'rating') list = [...list].sort((a, b) => (bayesRating(b) ?? b.stats.rating) - (bayesRating(a) ?? a.stats.rating));
     else list = [...list].sort((a, b) => {
       const pa = this.host.placement?.(a.slug), pb = this.host.placement?.(b.slug);
-      return (pa?.ring ?? 99) - (pb?.ring ?? 99) || (pa?.rankInSector ?? 99) - (pb?.rankInSector ?? 99);
+      return (pa?.floorIndex ?? 99) - (pb?.floorIndex ?? 99) || (pa?.rankInFloor ?? 99) - (pb?.rankInFloor ?? 99);
     });
 
     grid.textContent = '';
     const count = q('#listCount');
-    count.textContent = `${list.length}개 게임 · 인기순으로 로터리 가까운 명당(Ring 1)에 입점 · 평점·플레이 수는 프로토타입 데모 값`;
+    count.textContent = `${list.length}개 게임 · 인기순으로 2F~7F 장르 층 복도에 전시 · 평점·플레이 수는 프로토타입 데모 값`;
 
     for (const g of list) {
       const pl = this.host.placement?.(g.slug) ?? null;
@@ -256,9 +267,9 @@ export class UI {
       meta.append(el('span', 'card-rating', `★ ${g.stats.rating.toFixed(1)}`));
       meta.append(el('span', 'card-count', `(${g.stats.review_count})`));
       if (pl) {
-        const chip = el('span', 'chip chip-ring', `Ring ${pl.ring} · ${pl.sectorName} ${pl.rankInSector}위`);
-        chip.style.background = pl.sectorSoft;
-        chip.style.color = pl.sectorDark;
+        const chip = el('span', 'chip chip-ring', `${pl.floorCode} ${pl.floorName} · ${pl.rankInFloor}위`);
+        chip.style.background = pl.floorSoft;
+        chip.style.color = pl.floorDark;
         meta.append(chip);
       } else {
         meta.append(el('span', 'chip chip-genre', genreLabel(g.genre)));
@@ -313,7 +324,7 @@ export class UI {
       const s4 = section('로댕동 픽', '로댕동이 골라 리뷰로 소개하는 게임');
       picks.forEach((g) => s4.append(row('픽', g, `★ ${g.stats.rating.toFixed(1)}`, g.tagline)));
     }
-    const s5 = section('최근 한마디', '도시에 울린 한줄평');
+    const s5 = section('최근 한마디', '오락실 복도에 울린 한줄평');
     const ul = el('ul', 'board-feed');
     for (const b of this.seed.bubbles.slice(0, 6)) {
       const g = this.game(b.slug);
@@ -343,11 +354,12 @@ export class UI {
     m.hidden = true;
     if (!document.querySelector('.modal:not([hidden]), .sheet:not([hidden])')) document.body.classList.remove('modal-open');
   }
-  /** e2e/외부 훅: 개인 메뉴에서 도시의 푯말로 이동 */
-  focusInCity(slug: string) {
+  /** e2e/외부 훅: 개인 메뉴에서 오락실의 오락기로 이동 */
+  focusInSpace(slug: string) {
     this.setView('plaza', false);
     window.setTimeout(() => this.host.focusGame?.(slug), 50);
   }
+  focusInCity(slug: string) { this.focusInSpace(slug); }
 
   // ------------------------------------------------------------ relay pavilion modal
   openRelay() {
@@ -358,8 +370,8 @@ export class UI {
 
     const intro = el('div', 'relay-intro');
     intro.append(
-      el('p', 'relay-lead', '도시 한가운데 팔각 정자에는 주민들이 함께 키우는 「함께 만드는 게임」이 살아요.'),
-      el('p', 'relay-desc', '누군가 만든 씨앗 게임(V1)에 다른 사람이 아이디어와 버전을 얹어 V2, V3…로 이어 가는 릴레이 계보의 무대예요. 푯말 게시판에서 1위를 달리는 게임도 결국 이 정자의 씨앗에서 출발했어요.'),
+      el('p', 'relay-lead', '1F 로비 한켠의 릴레이 PC에는 주민들이 함께 키우는 「함께 만드는 게임」이 살아 있어요.'),
+      el('p', 'relay-desc', '누군가 만든 씨앗 게임(V1)에 다른 사람이 아이디어와 버전을 얹어 V2, V3…로 이어 가는 릴레이 계보의 무대예요. 명예의 전당 1위를 달리는 게임도 결국 이 씨앗에서 출발했어요.'),
     );
     body.append(intro);
 
@@ -381,7 +393,7 @@ export class UI {
       const badge = el('span', 'relay-badge', '오늘의 씨앗 게임 V1');
       const h3 = el('h3', '', seedGame.title);
       const tag = el('p', '', seedGame.tagline);
-      const meta = el('p', 'relay-seed-meta', `★ ${seedGame.stats.rating.toFixed(1)} (${seedGame.stats.review_count}) · 이번 주 ${seedGame.stats.plays_7d}판${pl ? ` · Ring ${pl.ring} · ${pl.sectorName} ${pl.rankInSector}위` : ''}`);
+      const meta = el('p', 'relay-seed-meta', `★ ${seedGame.stats.rating.toFixed(1)} (${seedGame.stats.review_count}) · 이번 주 ${seedGame.stats.plays_7d}판${pl ? ` · ${pl.floorCode} ${pl.floorName} ${pl.rankInFloor}위` : ''}`);
       const btns = el('div', 'relay-seed-btns');
       const play = el('button', 'btn btn-play btn-sm', '▶ 바로 플레이');
       play.addEventListener('click', () => { this.closeModal('#relayModal'); this.host.focusGame ? this.focusOrOpen(seedGame.slug) : this.openBooth(seedGame.slug); });
@@ -396,7 +408,7 @@ export class UI {
     const note = el('div', 'relay-next');
     note.append(
       el('strong', '', '바통 잇기(Fork) · 버전 비교 · 가지 투표는 다음 업데이트(v2.0)에서 열려요'),
-      el('span', '', '지금은 각 게임 푯말에서 바로 플레이하고, 「+ 게임 올리기」로 새 씨앗을 심을 수 있어요.'),
+      el('span', '', '지금은 각 게임 오락기에서 바로 플레이하고, 「+ 게임 올리기」로 새 씨앗을 심을 수 있어요.'),
     );
     body.append(note);
     const actions = el('div', 'relay-actions');
@@ -426,10 +438,11 @@ export class UI {
     pills.textContent = '';
     const pl = this.host.placement?.(slug) ?? null;
     if (pl) {
-      const sp = el('span', 'pill', `${pl.sectorName} · Ring ${pl.ring}${pl.rankInSector === 1 ? ' 명당' : ''}`);
-      sp.style.background = pl.sectorSoft; sp.style.color = pl.sectorDark;
+      const sp = el('span', 'pill', `${pl.floorCode} ${pl.floorName}${pl.rankInFloor === 1 ? ' 1위 오락기' : ''}`);
+      sp.style.background = pl.floorSoft; sp.style.color = pl.floorDark;
       pills.append(sp);
-      pills.append(el('span', 'pill pill-rank', `${pl.sectorName} ${pl.rankInSector}위 · 점수 ${pl.rankScore.toFixed(1)}`));
+      if (pl.isTop3) pills.append(el('span', 'pill pill-rank', `명예의 전당 TOP ${pl.topRank}`));
+      pills.append(el('span', 'pill pill-rank', `${pl.floorName} ${pl.rankInFloor}위 · 점수 ${pl.rankScore.toFixed(1)}`));
     } else {
       pills.append(el('span', 'pill pill-genre', genreLabel(g.genre)));
     }

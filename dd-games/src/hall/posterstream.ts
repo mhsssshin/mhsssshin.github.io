@@ -1,32 +1,28 @@
 /**
- * PosterStreamManager — 근접 스트리밍 + LRU 텍스처 해제 매니저 (2027-01-02)
- * - 푯말 포스터 이미지를 전부 한꺼번에 new Image() 하지 않는다.
- * - 현재 카메라(중심) 기준 가까운 순서로 최대 MAX_LOADED_POSTERS=24 개만 동적 로딩.
- * - 반경(UNLOAD_RADIUS) 밖으로 나가거나 LRU 한도를 넘긴 오래된 포스터는 즉시 src 해제 + Map 제거로
- *   디코딩된 이미지 메모리를 반환한다.
- * - 로딩 중·해제된 푯말은 호출측이 가벼운 장르 색 플레이스홀더를 그리고, 로드 완료 시 alpha 0→1 페이드인.
+ * PosterStreamManager — 1D 횡스크롤 복도 확장 (2027-01-02 C안)
+ * - 기존 방사형 도시용(2D 반경) PosterStreamManager 를 1D 가로 복도용으로 확장했다.
+ * - 호출측은 "뷰포트 안 + 바로 옆 ±3대" 캐비닛만 targets 로 넘긴다(가상화와 짝).
+ * - targets 에서 빠진(화면 밖으로 나간) 캐비닛은 즉시 src 해제 + Map 제거로 디코딩 메모리 반환(LRU).
+ * - 동시 로드 상한 MAX_LOADED_POSTERS=24 (모바일 실측 보통 8~12, 데스크톱 12~16).
+ * - 로딩 중·해제된 캐비닛은 호출측이 장르 색+첫 글자 플레이스홀더를 그리고, 로드 완료 시 180ms 페이드인.
  */
 export const MAX_LOADED_POSTERS = 24;
-export const POSTER_LOAD_RADIUS = 260;   // wu — 이 반경 안에서만 로딩 후보
-export const POSTER_UNLOAD_RADIUS = 400; // wu — 이 밖은 즉시 해제
 const FADE_MS = 180;
-const THROTTLE_MS = 90;
+const THROTTLE_MS = 70;
 const BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 
-export interface PosterTarget { slug: string; url: string; x: number; y: number; }
+export interface PosterTarget { slug: string; url: string; x: number; } // x = 화면 좌표(px) 캐비닛 중심
 
 export interface PosterStats {
   loaded: number;      // 메모리에 로드 완료된 포스터 수 (≤ MAX_LOADED_POSTERS)
   loading: number;     // 로딩 중
   tracked: number;     // 매니저가 추적 중인 Image 수
   unloaded: number;    // 누적 해제 수(src 비움 + Map 제거)
-  evictedFar: number;  // 반경 밖 해제
+  evictedFar: number;  // 뷰포트 밖(타깃 이탈) 해제
   evictedLru: number;  // LRU 한도 초과 해제
   requests: number;    // 누적 네트워크 요청 수
   errors: number;
   maxLoaded: number;
-  loadRadius: number;
-  unloadRadius: number;
   loadedSlugs: string[];
 }
 
@@ -48,46 +44,35 @@ export class PosterStreamManager {
   private errors = 0;
   private enabled = true;
 
-  /** 매 프레임 호출(내부 90ms 스로틀). enabled=false(LOD0 등 포스터 미표시)면 전부 해제. */
-  update(targets: PosterTarget[], focus: { x: number; y: number }, now: number, enabled = true, force = false) {
+  /** 매 프레임 호출(내부 70ms 스로틀, force=true 면 즉시). focusX = 뷰포트 중심 화면 x. */
+  update(targets: PosterTarget[], focusX: number, now: number, enabled = true, force = false) {
     if (!force && this.enabled === enabled && now - this.lastRun < THROTTLE_MS) return;
     this.lastRun = now;
     this.enabled = enabled;
-    if (!enabled || targets.length === 0) {
-      if (!enabled) for (const slug of [...this.map.keys()]) this.unload(slug, 'far');
-      return;
-    }
 
-    const distBySlug = new Map<string, number>();
-    const cands: { t: PosterTarget; d: number }[] = [];
-    for (const t of targets) {
-      const d = Math.hypot(t.x - focus.x, t.y - focus.y);
-      distBySlug.set(t.slug, Math.min(d, distBySlug.get(t.slug) ?? Infinity));
-      if (d <= POSTER_LOAD_RADIUS) cands.push({ t, d });
-    }
-    cands.sort((a, b) => a.d - b.d);
+    const targetSet = new Set<string>();
+    if (enabled) for (const t of targets) targetSet.add(t.slug);
 
-    // 반경 밖 / 화면 밖(타깃 없음) → 즉시 해제
+    // 타깃에서 빠진 캐비닛(뷰포트 밖)·비활성 상태는 즉시 해제
     for (const slug of [...this.map.keys()]) {
-      const d = distBySlug.get(slug);
-      if (d === undefined || d > POSTER_UNLOAD_RADIUS) this.unload(slug, 'far');
+      if (!targetSet.has(slug)) this.unload(slug, 'far');
     }
+    if (!enabled || targets.length === 0) return;
 
-    const keep = cands.slice(0, MAX_LOADED_POSTERS);
-    const keepSet = new Set(keep.map((k) => k.t.slug));
+    // 뷰포트 중심에서 가까운 순서로 최대 MAX_LOADED_POSTERS 대만 유지
+    const sorted = [...targets].sort((a, b) => Math.abs(a.x - focusX) - Math.abs(b.x - focusX));
+    const keep = sorted.slice(0, MAX_LOADED_POSTERS);
+    const keepSet = new Set(keep.map((k) => k.slug));
 
-    // LRU 한도 초과분 해제(가장 오래 안 쓴 것부터)
     if (this.map.size > MAX_LOADED_POSTERS) {
       const extra = [...this.map.keys()].filter((s) => !keepSet.has(s));
-      extra.sort((a, b) => (this.map.get(a)!.lastUsed) - (this.map.get(b)!.lastUsed));
+      extra.sort((a, b) => this.map.get(a)!.lastUsed - this.map.get(b)!.lastUsed);
       for (const slug of extra) {
         if (this.map.size <= MAX_LOADED_POSTERS) break;
         this.unload(slug, 'lru');
       }
     }
-
-    // 가까운 순서대로 로딩
-    for (const { t } of keep) {
+    for (const t of keep) {
       let e = this.map.get(t.slug);
       if (!e) {
         e = this.create(t, now);
@@ -95,6 +80,12 @@ export class PosterStreamManager {
       }
       e.lastUsed = now;
     }
+  }
+
+  /** 층 이동 등 즉시 전부 해제 */
+  clear(now: number) {
+    for (const slug of [...this.map.keys()]) this.unload(slug, 'far');
+    this.lastRun = now;
   }
 
   private create(t: PosterTarget, now: number): Entry {
@@ -154,7 +145,7 @@ export class PosterStreamManager {
       loaded, loading, tracked: this.map.size,
       unloaded: this.unloaded, evictedFar: this.evictedFar, evictedLru: this.evictedLru,
       requests: this.requests, errors: this.errors,
-      maxLoaded: MAX_LOADED_POSTERS, loadRadius: POSTER_LOAD_RADIUS, unloadRadius: POSTER_UNLOAD_RADIUS,
+      maxLoaded: MAX_LOADED_POSTERS,
       loadedSlugs: slugs,
     };
   }

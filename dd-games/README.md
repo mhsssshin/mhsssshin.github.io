@@ -1,83 +1,76 @@
-# DD 게임즈 — 방사형 한옥 게임 도시 (v2.0 · J1)
+# DD 게임즈 — 90년대 오락실 층별 복도 (C안 · v0.3.0)
 
-> AI로 만든 HTML5 게임이 **6개 장르 지구의 방사형 동심원 한옥 게임 도시**에 인기순으로 입점하는 한국어 웹게임 플랫폼.
+> AI로 만든 HTML5 게임이 **1F 로비 + 2F~7F 장르 층의 정면 2D 횡스크롤 복도**에 인기순으로 진열되는 한국어 웹게임 플랫폼.
 > 라이브: https://mhsssshin.github.io/dd-games/
 
-설계서: `work/dd-games-prd/PRD-v2.md` (커밋 `759244d`) · 컨셉 목업 `work/dd-games-prd/dd-games-v2-*.png`
+기준 컨셉: `work/dd-games-concepts/concept-c-2d-sidescroll-v2.png` (2027-01-02 MH가 최종 공간 구조로 확정)
 
-## 이번 버전 (2027-01-02 J1 — 방사형 도시 v1.0)
+## 이번 버전 (2027-01-02 C안 — 정면 2D 횡스크롤 개편)
 
-- **도시 구조 (PRD v2 §2)**: 정중앙 `Ring 0` 「함께 만드는 게임」 릴레이 정자(팔각) + 6개 장르 섹터(60°씩: 액션·아케이드·퍼즐·전략·캐주얼·시뮬레이션) + 12겹 동심원 링(`R_CORE 64 · RING_W 52 · R_CITY 700wu`, 수용 1,020석).
-  - 배경: `assets/city/city-backdrop.webp` (2048², `scripts/bake_city.py`가 절차적 지형 + `images` CLI 스프라이트로 베이크 — 섹터 색 바닥·대로·링 산책로/도로·로터리·성벽·6성문·개울·다리·연못·한옥 마을·정원수·섹터 랜드마크).
-  - 섹터 랜드마크: 액션(무예 망루)·아케이드(오락기 탑)·퍼즐(조각 정자)·전략(장기판 망루)·캐주얼(사탕 가회전목마)·시뮬레이션(물레방아 농장).
-- **인기순 동심원 배치 (PRD v2 §3)**: `rank_score = 100·(0.40·plays_n + 0.25·0.35 + 0.20·rating_n + 0.15·fresh_n)` → 섹터별 점수순으로 Ring 1부터, 링 안에서는 **가운데 슬롯 우선**(1위가 섹터 중심). `src/city/polar.ts` · 시드 계산 `scripts/make_city_seed.py`.
-  - 현재 시드 8종: ball-forge·aegis-core(액션) / ufo-feast·haulerang(아케이드) / marbleworks(퍼즐) / chroma-frontier·inkwarden(전략) / hotel-midnight(캐주얼) — 모두 Ring 1 명당. 시뮬레이션은 신작 모집.
-- **입주 대기 제거(2027-01-02)**: 빈 푯말 23석을 전부 걷어 내고 실제 게임 8종만 노출한다. 섹터에 2개만 있으면 호 양쪽으로 넓게(±19.8°) 균등 배치해 커진 푯말이 겹치지 않는다.
-- **푯말·포스터 확대(2027-01-02)**: `signpost_frame.webp`(258×384)에서 지붕+게시판 패널만 125×236으로 재합성(나무 테두리 얇게 → 포스터가 푯말의 73%×62%, 기존 36%×39%). `SIGNPOST.worldW 33` → 모바일 LOD1(z=1.0) 푯말 33px·포스터 24×39px, LOD2(z=1.6) 푯말 53px·포스터 39×62px, 포커스 1.3배.
-- **근접 포스터 스트리밍(`PosterStreamManager`, 2027-01-02)**: 포스터를 한꺼번에 로드하지 않고 카메라 중심에서 가까운 순 **최대 24개**만 `new Image()` 로드, 반경(로드 260wu·해제 400wu) 밖/LRU 초과는 `src` 비우고 Map 제거. 로딩 중·해제된 푯말은 장르 색+첫 글자 플레이스홀더, 로드 시 180ms 페이드인. LOD0(전체보기)에서는 전부 해제.
-- **개인 메뉴(`내 메뉴`, 2027-01-02)**: 헤더 우측 버튼 → ① 계정(`Google로 로그인` — Supabase Auth Google OAuth, 미설정 시 안내 모달, `AUTH_SETUP.md`) ② 최근 플레이 게임(`localStorage ddGames.recentPlays.v1`, `{gameId,playedAt,count}` 최대 10개·UI 6개, 바로 플레이·도시에서 보기) ③ 맞춤 추천 게임(최근 플레이 장르 가중치+미플레이/오래된 게임 우선+rank_score, 최대 4개·추천 이유 1줄, 기록 없으면 인기순 4개).
-- **자유 줌 + 3단계 시맨틱 LOD (PRD v2 §5)**:
-  - 입력: 모바일 두 손가락 핀치(초점 고정)·한 손가락 스와이프+관성·더블탭, 데스크톱 휠(커서 초점)·드래그, 우측 `+ − ⛶` 버튼, 키보드 `+/−/0`, 방향키·WASD 아바타 이동.
-  - `z_min` = 뷰포트에 맞춘 가변값(모바일 390×844 → **0.27**, 데스크톱 1280×720 → **0.463**), 최대 2.0.
-  - **LOD 0 (z<0.52~0.58)**: 섹터 색·현판(화면 고정 크기)·링·게임 밀도 히트맵·아바타 점. 개별 푯말/텍스트 없음.
-  - **LOD 1 (0.52~1.19)**: 기와 푯말 + 실제 커버 포스터 + 이름 알약(왕관·이름·★평점·NEW/이사 배지 한 줄, 겹침 회피 배치)·인기 링 강조.
-  - **LOD 2 (z≥1.19)**: 근접(R_IN 34 / R_OUT 44wu, 120ms 체류) 시 푯말 글로우 + **상세 카드**(포스터 폴백 미리보기 프레임 + 1탭 `바로 플레이` + `자세히`) · 단일 `PreviewVideoManager`(muted·loop·playsinline·preload=none, `preview_clip_url`이 오면 영상 재생, 없으면 정지 커버 모션 폴백).
-  - 히스테리시스(0.52/0.58, 1.11/1.19) + 전환 디바운스 80ms · 화면 내 푯말 >200이면 LOD0 강등 · >60이면 라벨은 HOT/NEW/근접만.
-- **기존 기능 유지**: 상단 `도시 / 목록 보기` 토글, `+ 게임 올리기` 투고 폼(유튜브 리뷰 동의 포함), 상세 시트·한줄평·게시판 모달·플레이 오버레이(sandbox iframe)·HOT 티커.
-- **신규 HUD**: LOD 칩(전체·거리·근접), 장르 지구 칩(원탭 워프), **원형 미니맵**(6섹터 색·링·게임 점·아바타·뷰포트 사각형, 섹터 원탭 워프·드래그 팬·중앙 탭=로터리), 릴레이 정자 모달(안내·씨앗 게임 V1), `?stress=N` 더미 부하 테스트, `?booth=slug`·`?sector=id`·`?view=city`·`?genre=id` 딥링크.
-- **로고**: `assets/logo/dd-logo-mark.webp`(딥네이비 라운드 배지 + 뱅갈고양이 2마리) · `favicon-16/32.png` · `apple-touch-icon.png` · `icon-512.png` · `og-logo.png` — 헤더 마크·파비콘·OG 연결 (`scripts/process_logo.py`).
+- **공간 엔진 교체(`src/hall/`)**: 방사형 도시(v2.0) → **완전 정면 2D 입면도 횡스크롤 복도**(원근·쿼터뷰·핀치 줌·원형 미니맵 없음).
+  - 배경: 따뜻한 나무 패널 벽(`wall_tile.webp` 가로 미러 반복) · 천장 타일 + **형광등·선풍기(회전)·페넌트 가랜드** · 파스텔 몰딩 줄무늬 · 크림 걸레받이 · 민트/크림 다이아 타일 바닥 · **존 아치 간판**(`arch_sign.webp` + 영문 지명: ACTION·ARCADE·PUZZLE…).
+  - 스프라이트(전부 `images` CLI 생성 → `scripts/process_hall_art.py` 로 흰 배경 키잉·트림·WebP 경량화, 합 178KB): `cabinet_shell.webp`(세로 2:3 화면을 실측해 포스터를 정면으로 얹음) · `lobby_counter.webp`(사장님·컵라면 진열·음료 냉장고·게시판) · `relay_pc.webp`(CRT 모니터에 픽셀 애니메이션) · `elevator_doors.webp`(층 표시창에 현재 층) · `arch_sign.webp` · 타일 3종.
+  - 층별 카비닛 색: 셸 스프라이트에 hue-rotate 를 미리 입혀(`buildShells`) 2F 빨강·3F 민트·4F 보라·5F 파랑·6F 분홍·7F 초록으로 구분.
+- **층별 구조 (상단 층 칩 + 엘리베이터로 즉시 이동)**:
+  - **1F 로비**: 왼쪽 `사장님 카운터`(탭 → 게시판/공지 모달) → `릴레이 PC`(탭 → 함께 만드는 게임 모달) → **`TOP 3` 명예의 전당** 대형 아케이드 캐비닛 3대(전체 인기 상위 3종 = 호텔 미드나잇·UFO 피스트·볼 포지, 1.05배 확대·왕관·TOP 배지·금빛 후광·아치 간판) → 오른쪽 끝 `엘리베이터`(탭 → 층 선택 모달). 월드 1,738px(모바일).
+  - **2F 액션 / 3F 아케이드 / 4F 퍼즐 / 5F 전략 / 6F 캐주얼 / 7F 시뮬**: 장르별 게임을 인기순으로 나열. 게임이 없는 층(현재 7F 시뮬)은 빈 푯말 없이 **층 안내 배너 + `+ 이 장르 첫 게임 올리기` CTA**(탭 → 투고 폼에 해당 장르 미리 선택).
+- **가독성(최우선)**:
+  - 모바일 390×844에서 캐비닛 외폭 226px · **화면(포스터) 136×175px**, 한 화면에 **약 1.56대**. 데스크톱 1280×720은 외폭 198px · 화면 120px · 약 5.9대.
+  - 마퀴 판(크림)에 **게임명(1줄) + ★평점(2줄 왼쪽) + `NEW`/`TOP n` 배지(2줄 오른쪽)** — 폭을 재서 넘치면 말줄임·배지 생략으로 **겹침 0**. 화면에는 유리 반사 + 베젤.
+- **조작·모션**:
+  - 모바일 **한 손가락 좌우 스와이프 + 관성 스크롤**(`velX`, 지수 감쇠), PC **마우스 드래그·휠(가로)·방향키 ←/→**.
+  - **치비 아바타**가 바닥 타일을 좌우로 걸어 이동(탭한 위치·캐비닛 앞) + NPC 방문객 2~6명.
+  - **캐비닛 1탭 → 카메라가 중앙 정렬하며 아바타가 다가감 → 상세 프리뷰 카드 오픈**(포스터 미리보기 + `바로 플레이` / `자세히`). 모바일에서는 카드가 열리면 복도를 최대 150px 위로 비켜(soft lift) 캐비닛 화면을 가리지 않는다.
+- **가상화 & 1D 스트리밍(`PosterStreamManager`, `src/hall/posterstream.ts`)**:
+  - 화면 밖 캐비닛은 **아예 그리지 않는다**(뷰포트 ±60px 컬링). 포스터는 **뷰포트 안 + 바로 옆 ±3대만** 타깃으로 넘겨 뷰포트 중심 가까운 순 **최대 24대**만 `new Image()` 로드, 타깃에서 빠진 캐비닛은 즉시 `src` 해제 + Map 제거(LRU/오프스크린), 180ms 페이드인. 로딩 전/해제된 캐비닛은 장르 색+첫 글자 플레이스홀더.
+  - `?stress=1000`: 1,000대를 **2F 한 층**에 이어 붙여 실측(`worldW 238,001px`) — 실측: 렌더 2~4대 · 로드 포스터 5~9대(≤24) · 누적 요청 18건 · **60fps · 평균 frameMs 0.6ms**.
+- **기존 자산/기능 100% 유지**: 딥네이비 뱅갈 `DD 게임즈` 로고·`공간 / 목록` 토글·`내 메뉴`(Google 로그인 안내 모달 · 최근 플레이 `localStorage ddGames.recentPlays.v1` 최대 6개 · 장르 가중치 맞춤 추천 최대 4개+이유) · `+ 게임 올리기` 투고 폼(유튜브 리뷰 동의 포함) · 하단 `오늘 HOT` 티커 · 상세 시트·한줄평·게시판 · `바로 플레이` 샌드박스 iframe(`allow-scripts allow-pointer-lock allow-forms`, same-origin 없음) · `src/auth.ts` · `AUTH_SETUP.md` · `data/seed.json`.
+- **입주 대기 빈 푯말 없음**: 실제 게임만 전시.
+- **딥링크**: `?booth=<slug>`(해당 층 이동 + 프리뷰 카드) · `?floor=action|3F|3` · `?view=list` · `?genre=<장르>`(투고 폼) · `?stress=N`.
 
 ## 구조
 
 ```
-index.html                도시 캔버스 + HUD + 근접 카드 + 시트/모달/플레이 오버레이
-assets/style.css          v1 스타일 + v2 도시 HUD·근접 카드·릴레이 모달
-assets/app.js             esbuild 번들 (src/main.ts → IIFE, es2019, minify)
-assets/city/              city-backdrop.webp · relay_pavilion.webp · signpost_frame.webp · landmarks/houses/trees (베이크 원본) · posters/<slug>-s|l.webp
-assets/covers/            640px 가로 커버 (목록·근접 카드 폴백)
-assets/logo/              로고 B안(뱅갈 네이비) 마크·파비콘·OG
-data/seed.json            시드 8종 + v2 배치 필드(sector·ring·radial_angle·rank_score·rank_in_sector)
-src/city/constants.ts     월드 상수·6섹터·장르 매핑·사인포스트 메타
-src/city/polar.ts         극좌표·링 용량·rank_score·인기순 배치(부분 링 균등 분배)
-src/city/lod.ts           LOD 밴드·히스테리시스
-src/city/camera.ts 없음   카메라·줌·입력·렌더는 city.ts에 통합
-src/city/city.ts          방사형 도시 캔버스 엔진(줌/팬/핀치·LOD 렌더·근접·미니맵·NPC·벚꽃잎)
-src/city/frames.ts        섹터별 푯말 프레임 캔버스(지붕+패널 재합성, 깃발 색 틴트)
-src/city/posterstream.ts  PosterStreamManager — 근처 최대 24개 포스터 로드·LRU/반경 밖 해제
-src/auth.ts               Supabase Auth Google OAuth 경량 클라이언트(미설정 시 안내 모달)
-src/personal.ts           내 메뉴(계정·최근 플레이 localStorage·맞춤 추천)
-src/city/proxcard.ts      LOD2 근접 상세 카드 (DOM)
-src/city/video.ts         PreviewVideoManager — 단일 <video> 재사용(영상 동시 1개)
-src/city/stress.ts        ?stress=N 더미 게임 생성기
-src/ui.ts                 목록·게시판·상세 시트·한줄평·릴레이 모달·플레이 오버레이
-src/submit.ts             투고 폼 (open(sectorGenre) 장르 미리 선택)
-src/main.ts               부트·배치·딥링크·window.__DD 훅
-scripts/build.mjs         esbuild 번들
-scripts/bake_city.py      배경 베이크 (절차적 지형 + 스프라이트 합성 → 2048² WebP)
-scripts/process_city_art.py  images CLI 원본 → 알파 WebP 스프라이트·사인포스트 프레임·포스터 크롭
-scripts/process_logo.py   로고 B안(logo-b-bengal-navy.png) → 마크·파비콘·앱아이콘·OG
-scripts/make_city_seed.py 시드에 배치 필드 기록 (클라 polar.ts와 동일 규칙)
-supabase/                 v1 스키마(002 시드) — v2 RPC/재배치 SQL은 J3
+index.html                  복도 캔버스 + 층 칩 HUD + 프리뷰 카드 + 시트/모달/플레이 오버레이
+assets/style.css            공용 스타일 + 층 칩 HUD·엘리베이터 모달
+assets/app.js               esbuild 번들 (src/main.ts → IIFE, es2019, minify ~100KB)
+assets/hall/                cabinet_shell · lobby_counter · relay_pc · elevator_doors · arch_sign · wall/ceiling/floor 타일 + posters/<slug>-s|l.webp
+assets/covers/              640px 가로 커버 (목록·프리뷰 카드 폴백)
+assets/logo/                뱅갈 네이비 마크·파비콘·OG
+data/seed.json              시드 8종 (v2 배치 필드 포함 그대로 유지)
+src/hall/constants.ts       FLOORS(1F 로비 + 2F~7F) · 스프라이트 실측 사각형 · 설정
+src/hall/place.ts           rank_score · 층별 인기순 배치 · TOP 3 명예의 전당 (?stress=1000 → 2F 한 층)
+src/hall/hall.ts            정면 2D 복도 캔버스 엔진(배경 타일/천장 설비/아치/캐비닛/아바타·NPC/입력/카메라/상태 훅)
+src/hall/posterstream.ts    PosterStreamManager — 1D 뷰포트±3대 타깃 · 최대 24 로드 · 즉시 해제(LRU)
+src/hall/proxcard.ts        상세 프리뷰 카드 (DOM) — 바로 플레이 / 자세히
+src/hall/video.ts           PreviewVideoManager — 단일 <video> 재사용(클립 오면 재생, 없으면 커버 모션)
+src/hall/stress.ts          ?stress=N 더미 게임 생성기
+src/auth.ts                 Supabase Auth Google OAuth 경량 클라이언트(미설정 시 안내 모달)
+src/personal.ts             내 메뉴(계정·최근 플레이·맞춤 추천)
+src/ui.ts                   목록·게시판·상세 시트·한줄평·릴레이 모달·플레이 오버레이
+src/submit.ts               투고 폼
+src/main.ts                 부트·배치·딥링크·window.__DD 훅(ui·hall·submit·personal·placed·floors)
+scripts/build.mjs           esbuild 번들
+scripts/process_hall_art.py images CLI 원본 → 알파 WebP 스프라이트·타일·실측 메타(work/dd-games-hall/art-meta.json)
+scripts/process_logo.py     로고 B안(뱅갈 네이비) → 마크·파비콘·앱아이콘·OG
+supabase/                   v1 스키마·시드 SQL (J3 실연동 예정)
 ```
 
-## 빌드
+## 빌드 · 아트
 
 ```bash
-export PATH=/workspace/.tools/node-v24.24.0-linux-x64/bin:$PATH
-node scripts/build.mjs          # src/main.ts → assets/app.js
-python3 scripts/make_city_seed.py   # 시드 배치 필드 갱신 (선택)
-python3 scripts/process_city_art.py # 아트 재처리 (원본: work/dd-games-city/art_raw)
-python3 scripts/bake_city.py        # 배경 재베이크
-python3 scripts/process_logo.py     # 로고 재추출
+node scripts/build.mjs                        # assets/app.js 번들
+python3 scripts/process_hall_art.py           # 아트 재처리 (원본: work/dd-games-hall/art_raw)
 ```
 
-## e2e
+## 테스트
 
-`work/dd-games-city/e2e/city_e2e.py` (Playwright, 모바일 390×844 + 데스크톱 1280×720 + `?stress=100`/`?stress=1000` + 딥링크 + reduced-motion).
-최근 결과: **62/62 통과**, 콘솔 에러 0, 플레이 전 외부 요청 0. 스크린샷 `work/dd-games-city/shots/radial-*.png`, 결과 `work/dd-games-city/e2e-result.json`.
+`work/dd-games-hall/e2e/hall_e2e.py` — Playwright 모바일 390×844·데스크톱 1280×720 **78 checks**
+(층 이동·스와이프/관성/휠/드래그/방향키·캐비닛 탭→아바타 이동→프리뷰 카드→바로 플레이·내 메뉴·목록·딥링크·reduced-motion·`?stress=1000` 가상화/스트리밍 실측·콘솔 에러 0·외부 요청 0).
+결과: `work/dd-games-hall/e2e-result.json` · 스크린샷: `work/dd-games-hall/shots/`
 
-## 다음 단계 (PRD v2 §7)
+## 다음 단계
 
-- J3: Supabase `get_city_state()`·`v_game_rank_score`·`recompute_city_ranking()`(매일 00:00 KST)·`ranking_snapshots`·이사 배지 실데이터.
-- J4: 자동 QA 클립 후처리 → `preview_clip_url`(480×270 mp4 ≤400KB) 을 `PreviewVideoManager`에 연결, 푯말 2배율 스프라이트.
-- v1.5: 미니맵 고도화·검색·시간별 랭킹 이사·admin 배치 맵. v2.0: 계보도·Fork·가지 투표·쇼츠 자동화.
+- **J3 Supabase 실연동**: `supabase/001_dd_games_schema.sql` RPC 로 게임·평점·한줄평·투고를 라이브 데이터로(현재 프로토타입은 시드 + localStorage).
+- **J4 QA mp4 클립**: 자동 QA 의 15~30초 실플레이 클립을 `preview_clip_url` 로 연결 → `PreviewVideoManager` 가 캐비닛 프리뷰 카드에서 재생.
+- 남은 폴리시: 마퀴/아치 폰트 다양화, 층별 벽 장식(포스터·시계) 소품, 캐비닛 탭 시 자동 스크롤 애니메이션 미세 조정.
