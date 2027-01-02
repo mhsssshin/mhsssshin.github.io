@@ -38,6 +38,13 @@ const STAGE_BOOTH_H = 214;
 const BOARD_H = 152;
 const ARCH_H = 250;
 
+// 스와이프 팬(좌우·상하 드래그) + 관성
+const PAN_THRESHOLD = 9;     // px — 이 이상 움직이면 스와이프(팬), 미만이면 탭
+const PAN_FRICTION = 3.8;    // 관성 감쇠(1/s)
+const PAN_MAX_SPEED = 2600;  // 월드 px/s
+const PAN_MIN_SPEED = 14;    // 이보다 느려지면 관성 종료
+const FOLLOW_RATE = 3.2;     // 아바타 추적 카메라 보간(1/s)
+
 const SPRITE_BY_SLUG: Record<string, string> = {
   'hotel-midnight': 'booth_hotel',
   haulerang: 'booth_rocket',
@@ -195,6 +202,8 @@ export class Plaza {
     canvas.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('pointerleave', this.onPointerLeave);
+    canvas.addEventListener('pointercancel', this.onPointerCancel);
+    canvas.addEventListener('lostpointercapture', this.onPointerCancel);
     canvas.addEventListener('keydown', this.onKeyDown);
     canvas.addEventListener('keyup', this.onKeyUp);
   }
@@ -227,6 +236,12 @@ export class Plaza {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener('pointermove', this.onPointerMove);
+    this.canvas.removeEventListener('pointerleave', this.onPointerLeave);
+    this.canvas.removeEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.removeEventListener('lostpointercapture', this.onPointerCancel);
   }
 
   // ------------------------------------------------------------------ layout
@@ -543,6 +558,7 @@ export class Plaza {
     this.canvas.style.width = this.W + 'px';
     this.canvas.style.height = this.H + 'px';
 
+    const wasDesktop = this.desktop;
     this.desktop = window.innerWidth >= 1024;
     if (this.desktop) {
       const worldW = WORLD.maxX - WORLD.minX;
@@ -554,21 +570,33 @@ export class Plaza {
     } else {
       this.scale = Math.max(0.62, Math.min(1.05, Math.min(this.W / 500, this.H / 1000)));
       this.camFixed = false;
+      if (wasDesktop) this.resumeFollow(); // 데스크톱 전체뷰 → 모바일 추적뷰로 바뀌면 아바타 추적 재개
       this.clampCam();
     }
     if (this.reducedMotion) this.draw();
   }
 
-  private clampCam() {
+  /** 카메라를 광장 외곽 안으로 클램프하고, 각 축이 경계에 걸렸는지 반환(관성 정지 판정용) */
+  private clampCam(): { hitX: boolean; hitY: boolean } {
     const halfW = this.W / 2 / this.scale;
     const halfH = this.H / 2 / this.scale;
     const minX = WORLD.minX - 10 + halfW;
     const maxX = WORLD.maxX + 10 - halfW;
     const minY = WORLD.minY - 6 + halfH;
     const maxY = WORLD.maxY + 6 - halfH;
+    const px = this.cam.x;
+    const py = this.cam.y;
     this.cam.x = minX <= maxX ? Math.max(minX, Math.min(maxX, this.cam.x)) : (WORLD.minX + WORLD.maxX) / 2;
     // 세로가 다 보이면 위쪽(입구 쪽) 여백을 줄이고 위에 붙인다
     this.cam.y = minY <= maxY ? Math.max(minY, Math.min(maxY, this.cam.y)) : WORLD.minY - 22 + halfH;
+    return { hitX: Math.abs(this.cam.x - px) > 0.01, hitY: Math.abs(this.cam.y - py) > 0.01 };
+  }
+
+  /** 사용자가 아바타를 움직였을 때(탭·방향키) 카메라 추적을 부드럽게 재개 */
+  private resumeFollow() {
+    this.followCam = true;
+    this.panVel.x = 0;
+    this.panVel.y = 0;
   }
 
   private onVisibility = () => {
@@ -602,26 +630,61 @@ export class Plaza {
     return false;
   }
 
-  private pointerStart: { x: number; y: number; t: number } | null = null;
+  // 스와이프 팬 상태 — 터치 1손가락·마우스 왼쪽 드래그. 임계값 미만이면 탭.
+  private panPointer: number | null = null;
+  private panStart = { cx: 0, cy: 0, camX: 0, camY: 0, t: 0 };
+  private panLast = { cx: 0, cy: 0, t: 0 };
+  private panDragging = false;
+  private panVel = { x: 0, y: 0 };
+  private followCam = true; // false = 사용자가 광장을 들여다보는 중(자동 추적 중지)
 
   private onPointerDown = (e: PointerEvent) => {
+    if (this.panPointer !== null) return; // 멀티터치: 첫 손가락만
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     this.canvas.focus({ preventScroll: true });
-    this.pointerStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+    const now = performance.now();
+    this.panPointer = e.pointerId;
+    this.panStart = { cx: e.clientX, cy: e.clientY, camX: this.cam.x, camY: this.cam.y, t: now };
+    this.panLast = { cx: e.clientX, cy: e.clientY, t: now };
+    this.panDragging = false;
+    this.panVel.x = 0; this.panVel.y = 0; // 굴러가던 관성 멈춤
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* 합성 이벤트 등 캡처 불가 시 무시 */ }
     this.markInteraction();
   };
 
-  private onPointerUp = (e: PointerEvent) => {
-    if (!this.pointerStart) return;
-    const dx = e.clientX - this.pointerStart.x;
-    const dy = e.clientY - this.pointerStart.y;
-    this.pointerStart = null;
-    if (Math.hypot(dx, dy) > 10) return;
-    const rect = this.canvas.getBoundingClientRect();
-    this.handleTap(e.clientX - rect.left, e.clientY - rect.top);
-  };
-
   private onPointerMove = (e: PointerEvent) => {
-    if (this.desktop && this.pointerStart === null) {
+    if (this.panPointer === e.pointerId) {
+      const now = performance.now();
+      const dxs = e.clientX - this.panStart.cx;
+      const dys = e.clientY - this.panStart.cy;
+      if (!this.panDragging && Math.hypot(dxs, dys) >= PAN_THRESHOLD) {
+        this.panDragging = true;
+        if (!this.camFixed) this.followCam = false; // 드래그 중에는 카메라를 아바타 쪽으로 끌어당기지 않는다
+        if (this.desktop) this.canvas.style.cursor = 'grabbing';
+      }
+      if (this.panDragging) {
+        e.preventDefault(); // 브라우저 제스처·스크롤 차단
+        if (this.camFixed) return; // 데스크톱 전체뷰: 광장 전체가 이미 보이므로 카메라는 고정
+        this.cam.x = this.panStart.camX - dxs / this.scale;
+        this.cam.y = this.panStart.camY - dys / this.scale;
+        this.clampCam();
+        // 손가락 속도 → 카메라 관성 속도(월드 px/s), 최근 이동 EMA
+        const dtm = Math.max(1, now - this.panLast.t) / 1000;
+        if (dtm <= 0.12) {
+          const vx = -((e.clientX - this.panLast.cx) / this.scale) / dtm;
+          const vy = -((e.clientY - this.panLast.cy) / this.scale) / dtm;
+          this.panVel.x = this.panVel.x * 0.3 + vx * 0.7;
+          this.panVel.y = this.panVel.y * 0.3 + vy * 0.7;
+        } else {
+          this.panVel.x = 0; this.panVel.y = 0;
+        }
+        this.panLast = { cx: e.clientX, cy: e.clientY, t: now };
+        if (this.reducedMotion) this.draw();
+      }
+      return;
+    }
+    // 데스크톱 호버 커서
+    if (this.desktop && this.panPointer === null) {
       const rect = this.canvas.getBoundingClientRect();
       const hit = this.hitTest(e.clientX - rect.left, e.clientY - rect.top);
       const slug = hit && hit.item.game ? hit.item.game.slug : hit ? hit.item.kind : '';
@@ -630,9 +693,42 @@ export class Plaza {
     }
   };
 
+  private onPointerUp = (e: PointerEvent) => {
+    if (this.panPointer !== e.pointerId) return;
+    const wasDrag = this.panDragging;
+    this.panPointer = null;
+    this.panDragging = false;
+    try { this.canvas.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    if (this.desktop) this.canvas.style.cursor = 'default';
+    if (wasDrag) {
+      // 스와이프는 탭이 아니다 — 부스/바닥 탭 처리 금지. 최근 이동이 있었을 때만 관성 부여
+      const idle = performance.now() - this.panLast.t;
+      const sp = Math.hypot(this.panVel.x, this.panVel.y);
+      if (idle > 120 || sp < PAN_MIN_SPEED) {
+        this.panVel.x = 0; this.panVel.y = 0;
+      } else if (sp > PAN_MAX_SPEED) {
+        this.panVel.x *= PAN_MAX_SPEED / sp;
+        this.panVel.y *= PAN_MAX_SPEED / sp;
+      }
+      return;
+    }
+    this.panVel.x = 0; this.panVel.y = 0;
+    const rect = this.canvas.getBoundingClientRect();
+    this.handleTap(e.clientX - rect.left, e.clientY - rect.top);
+  };
+
+  private onPointerCancel = (e: PointerEvent) => {
+    if (this.panPointer !== e.pointerId) return;
+    this.panPointer = null;
+    this.panDragging = false;
+    this.panVel.x = 0; this.panVel.y = 0;
+    if (this.desktop) this.canvas.style.cursor = 'default';
+  };
+
   private onPointerLeave = () => {
+    if (this.panPointer !== null) return; // 드래그 캡처 중에는 호버 초기화 안 함
     this.hoverSlug = '';
-    this.canvas.style.cursor = 'default';
+    if (this.desktop) this.canvas.style.cursor = 'default';
   };
 
   private w2s(wx: number, wy: number) {
@@ -663,6 +759,7 @@ export class Plaza {
   }
 
   private handleTap(sx: number, sy: number) {
+    this.resumeFollow(); // 탭으로 아바타를 움직이면 카메라가 다시 아바타를 따라온다
     const hit = this.hitTest(sx, sy);
     if (hit) {
       const it = hit.item;
@@ -699,6 +796,7 @@ export class Plaza {
   }
 
   private walkTo(cell: Cell, boothSlug: string) {
+    this.resumeFollow();
     // 이미 그 칸에 있으면 바로 처리
     const p = this.worldOfCell(cell);
     if (Math.hypot(this.player.x - p.x, this.player.y - p.y) < 14) {
@@ -722,6 +820,7 @@ export class Plaza {
   }
 
   private triggerBooth(it: Item) {
+    this.resumeFollow();
     it.bounce = 1;
     if (it.game) this.cb.onBoothSelect(it.game.slug);
   }
@@ -849,6 +948,7 @@ export class Plaza {
     if (this.keys.has('arrowup') || this.keys.has('w')) ky -= 1;
     if (this.keys.has('arrowdown') || this.keys.has('s')) ky += 1;
     if (kx || ky) {
+      this.resumeFollow(); // 방향키로 직접 걸으면 카메라가 아바타를 다시 따라온다
       const len = Math.hypot(kx, ky) || 1;
       const step = 190 * dt;
       const nx = pl.x + (kx / len) * step;
@@ -926,12 +1026,28 @@ export class Plaza {
       if (p.x < WORLD.minX) p.x = WORLD.maxX;
     }
 
-    // 모바일 카메라 추적
-    if (!this.camFixed) {
+    // 스와이프 관성(손을 떼면 감속하며 미끄러지고, 광장 외곽 경계에 닿으면 그 축은 멈춘다)
+    if (!this.camFixed && !this.panDragging && (this.panVel.x !== 0 || this.panVel.y !== 0)) {
+      this.cam.x += this.panVel.x * dt;
+      this.cam.y += this.panVel.y * dt;
+      const hit = this.clampCam();
+      if (hit.hitX) this.panVel.x = 0;
+      if (hit.hitY) this.panVel.y = 0;
+      const decay = Math.exp(-dt * PAN_FRICTION);
+      this.panVel.x *= decay;
+      this.panVel.y *= decay;
+      if (Math.hypot(this.panVel.x, this.panVel.y) < PAN_MIN_SPEED) {
+        this.panVel.x = 0; this.panVel.y = 0;
+      }
+    }
+
+    // 모바일 카메라 추적 — 사용자가 드래그/관성으로 광장을 보는 중(followCam=false)에는 끌어당기지 않는다
+    if (!this.camFixed && this.followCam && !this.panDragging) {
       const targetX = pl.x;
       const targetY = pl.y - 40;
-      this.cam.x += (targetX - this.cam.x) * Math.min(1, dt * 3.2);
-      this.cam.y += (targetY - this.cam.y) * Math.min(1, dt * 3.2);
+      const k = Math.min(1, dt * FOLLOW_RATE);
+      this.cam.x += (targetX - this.cam.x) * k;
+      this.cam.y += (targetY - this.cam.y) * k;
       this.clampCam();
     }
   }
@@ -1388,6 +1504,7 @@ export class Plaza {
     if (arrival) {
       const p = this.worldOfCell(arrival);
       this.player.x = p.x; this.player.y = p.y; this.player.path = []; this.player.walking = false;
+      this.resumeFollow();
       this.cam.x = p.x; this.cam.y = p.y - 40; if (!this.camFixed) this.clampCam();
       this.triggerBooth(it);
     }

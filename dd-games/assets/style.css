@@ -81,9 +81,9 @@ button, input, select, textarea { font-family: inherit; }
 
 /* ------------------------------------------------------------------ views */
 .view { position: fixed; top: var(--topbar-h); left: 0; right: 0; bottom: 0; }
-.view-plaza { overflow: hidden; }
-.canvas-wrap { position: absolute; inset: 0; overflow: hidden; background: #FAEEDB; }
-#plazaCanvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+.view-plaza { overflow: hidden; overscroll-behavior: none; }
+.canvas-wrap { position: absolute; inset: 0; overflow: hidden; background: #FAEEDB; overscroll-behavior: none; }
+#plazaCanvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #plazaCanvas:focus-visible { outline: 3px solid rgba(232, 106, 90, 0.6); outline-offset: -3px; }
 
 .loading {

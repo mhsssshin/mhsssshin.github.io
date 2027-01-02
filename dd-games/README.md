@@ -56,6 +56,7 @@ python3 scripts/process_art.py   # 원본 PNG는 work/dd-games-mvp/art_raw/ 에 
 - **부스 8종**: 자작 4(`hotel-midnight`·`haulerang`·`ball-forge`·`ufo-feast`) + 허브 4(`chroma-frontier`·`marbleworks`·`inkwarden`·`aegis-core`). 슬롯 0 = HOT 무대, 슬롯 1~7 = 링 부스, 슬롯 8 = 게시판.
   부스마다 **별점·오늘 플레이 수 pill · 이름 현판 · NEW 배지 · HOT(왕관+불꽃) 배지**, 최신 한줄평 **말풍선**(사인파 부유, 최대 4개).
 - **아바타**: 부스/바닥을 탭하면 A* 경로로 걸어가 도착 시 부스가 바운스하며 **상세 시트**가 열린다. **방향키·WASD** 이동 지원. NPC 8명이 광장을 배회.
+- **광장 스와이프 팬(좌우·상하)**: 모바일 1손가락 터치·데스크톱 마우스 드래그로 카메라를 부드럽게 밀어 광장 전체(좌우 끝 부스까지 8개 부스)를 둘러본다. 짧은 관성(감쇠 3.8/s·최대 2600px/s) 후 광장 외곽 경계에서 클램프되고, 드래그로 판 동안에는 아바타 자동 추적을 멈춘다(`followCam=false`). 부스 탭·바닥 탭·방향키로 직접 아바타를 움직이면 추적이 부드럽게 재개된다. 이동량 9px 미만은 탭으로 판정하고, 9px 이상 스와이프는 부스 상세·아바타 이동을 트리거하지 않는다. `touch-action: none` + `pointercancel`/`lostpointercapture` + `setPointerCapture`로 페이지 스크롤·뒤로가기 제스처와 분리. 데스크톱(≥1024px)은 광장 전체뷰 고정(`camFixed=true`)이라 드래그해도 카메라가 움직이지 않고 탭 오판정만 막는다. 하단 힌트: 모바일 `드래그로 광장 구경 · 부스를 누르면 아바타가 달려가요`.
 - **상세 시트(실행 카드)**: 커버·태그·별점(표수)·오늘/주간 플레이·설명·태그 반응 상위 3(막대)·조작법·제작자·입점일·인증번호·**바로 플레이**(샌드박스 iframe 오버레이) · 새 탭에서 열기 · **한줄평 작성**(별점 1~5 + 태그 반응 0~3 + 60자) · 신고.
 - **목록 보기 토글**: `[광장 | 목록 보기]` 세그먼트(상태 localStorage) → 카드 그리드(커버 16:9 lazy · HOT/NEW/로댕동 픽 리본 · ★평균(표수) · 장르/AI 칩 · 오늘·주간 플레이) + 정렬(`HOT·신규·평점·전체`) + 장르 필터.
 - **게시판 모달**: 오늘 HOT(공식·점수) / 주간 TOP 3 / 신규 입점 / 로댕동 픽 / 최근 한줄평.
@@ -74,6 +75,7 @@ python3 scripts/process_art.py   # 원본 PNG는 work/dd-games-mvp/art_raw/ 에 
 ## 검증 (2027-01-02)
 
 - e2e `work/dd-games-mvp/e2e/e2e.py` — 모바일 390×844(DPR2) + 데스크톱 1280×720, **48/48 PASS**, 콘솔 에러 0, 외부 요청 0(플레이 오버레이 테스트 전까지).
+- 스와이프 팬 e2e `work/dd-games-mvp/e2e/swipe.py` — 모바일 390×844 CDP 터치 스와이프 + 데스크톱 마우스 드래그, **33/33 PASS**(결과 `work/dd-games-mvp/swipe-result.json`). 느린 좌 스와이프 `camX 96 → 367.07`(손 뗀 뒤 관성 `Δ+65.9px`), 빠른 좌 스와이프 `camX 560`(우측 경계, 볼 포지 `sx=168.5`), 우 스와이프 반복 `camX −360`(좌측 경계, 잉크워든 `sx=215.3`), 세로 스와이프 `camY 357.69` 고정 클램프, 스와이프 중 모달 0·아바타 이동 0, 팬 후 탭→상세·추적 재개, 6px 미세 이동은 팬 미처리. 스크린샷 `work/dd-games-mvp/shots/swipe-left-mobile.png` · `swipe-right-mobile.png`.
 - 스크린샷 `work/dd-games-mvp/shots/`: `plaza-mobile.png` · `plaza-desktop.png` · `list-view-mobile.png` · `booth-modal-mobile.png` · `submit-modal-mobile.png` (+ `board-modal-*` · `submit-result-mobile.png` · `submit-modal-mobile-consent.png` · `play-overlay-mobile.png` · `booth-modal-desktop.png` · `list-view-desktop.png` · `board-modal-desktop.png` · `submit-modal-desktop.png`).
 - 측정: 모바일 readyAt **361ms** · 데스크톱 **183ms**(로컬 headless, 스로틀 없음) · 목록 토글 **85ms** · 첫 로드 전송 raw 399KB(모바일)/429KB(데스크톱) → **gz 환산 330KB**(text gz 35.7KB + 이미지 294.3KB).
 - SQL: 실제 PostgreSQL 파서(pglast v8.9 / libpg_query)로 001 94 statements·002 4 statements·plpgsql 함수 8개 본문까지 구문 검증 OK(로컬 PG 서버 부재로 실 DB 실행은 미실시).
