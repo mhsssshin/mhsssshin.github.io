@@ -1,8 +1,8 @@
 # DD 게임즈 — Google 로그인(Supabase Auth) 설정 5단계 체크리스트
 
-> 현재 상태(2027-01-02): `src/auth.ts` 의 `DD_SUPABASE_URL` / `DD_SUPABASE_ANON_KEY` 가 **비어 있어**
-> `내 메뉴 → Google로 로그인` 을 누르면 콘솔 에러 없이 「구글 로그인 연동 준비 중」 안내 모달이 뜹니다.
-> 아래 5단계를 마치고 키 두 줄을 채워 빌드·배포하면 그대로 Google OAuth 가 열립니다.
+> 현재 상태(2027-01-02 저녁): **5단계 모두 완료 — 실연동 켜짐.** Google Cloud OAuth 클라이언트 `DD Games Web`(웹 애플리케이션, 리디렉션 URI `https://waevdbksckdgdnazmtkl.supabase.co/auth/v1/callback`) 생성 · Supabase `Authentication → Providers → Google` Enabled · Redirect URL `https://mhsssshin.github.io/dd-games/` 등록 · `src/auth.ts` 두 상수 채움 · 빌드·배포 완료.
+> `GET /auth/v1/authorize?provider=google&redirect_to=https://mhsssshin.github.io/dd-games/` → **302 → accounts.google.com**. Client Secret 은 Supabase 대시보드에만 저장(문서·파일·저장소에 없음).
+> (아래 5단계는 기록용 체크리스트. `src/auth.ts` 두 값이 비어 있을 때만 「구글 로그인 연동 준비 중」 안내 모달이 뜬다.)
 >
 > - 재사용할 기존 프로젝트: **`rodangdong-games`** (`https://waevdbksckdgdnazmtkl.supabase.co`, `work/supabase-leaderboard-config.md`)
 > - 2027-01-02 실측: 이 프로젝트의 Google provider 는 아직 꺼져 있음 — `GET /auth/v1/authorize?provider=google` → HTTP 400 `validation_failed: Unsupported provider: provider is not enabled`

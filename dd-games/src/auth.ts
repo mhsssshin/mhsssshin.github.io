@@ -12,8 +12,8 @@
  * - anon(publishable) 키는 클라이언트 공개용 키다. service_role 키 등 비밀 키는 절대 여기 넣지 않는다.
  */
 
-export const DD_SUPABASE_URL = '';
-export const DD_SUPABASE_ANON_KEY = '';
+export const DD_SUPABASE_URL = 'https://waevdbksckdgdnazmtkl.supabase.co';
+export const DD_SUPABASE_ANON_KEY = 'sb_publishable_B2SaieIHhmnwywknUGgorA_pkfm-Fwh';
 
 const LS_SESSION = 'ddGames.auth.session.v1';
 
