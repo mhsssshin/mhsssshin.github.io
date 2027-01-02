@@ -876,31 +876,49 @@ function ell(x,y,rx,ry,fill,stroke,lw){
  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||2;ctx.stroke()}
 }
 function gradY(y0,y1,c0,c1){const g=ctx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,c0);g.addColorStop(1,c1);return g}
+/* Grounding per kind: [anchor, shadow] as fractions of sprite width.
+   anchor = how far the sprite bottom sits BELOW the ground point.
+   Isometric footprint diamonds have their centre ~0.289w above the front
+   tip, so buildings need a large anchor or only the front tip touches the
+   shadow and the base floats. Feet/wheels/trunk kinds anchor near 0.
+   shadow = contact-shadow ellipse rx as a fraction of sprite width. */
+const SPRITE_GROUND={house:[.25,.5],barn:[.25,.5],shop:[.25,.5],tower:[.24,.48],
+ skyscraper:[.24,.48],landmark:[.24,.48],crate:[.2,.47],hay:[.1,.45],
+ car:[.09,.47],bus:[.09,.47],tractor:[.08,.45],tree:[.015,.3],
+ cow:[.03,.38],pig:[.03,.38],sheep:[.03,.38],chicken:[.03,.36]};
 function drawObject(o){
  const lift=o.state==="lift"?easeOut(o.lift):0;
- const h=lift*215+Math.sin(time*2+o.wob)*1.5;
+ const h=lift*215;
  const p=proj(o.x,o.y,h);
  const z=cam.z,sc=(1-lift*.42);
- if(p.x<-260||p.x>W+260||p.y<-320||p.y>H+260)return;
+ if(p.x<-260||p.x>W+260||p.y<-320||p.y>H+320)return;
  const r=o.r*z*sc*1.72;
  const sp=proj(o.x,o.y,0);
- ell(sp.x,sp.y,o.r*z*1.05,o.r*z*.52,`rgba(18,46,28,${.18-lift*.1})`);
- ell(sp.x,sp.y,o.r*z*.72,o.r*z*.36,`rgba(18,46,28,${.18-lift*.1})`);
- ctx.save();ctx.translate(p.x,p.y);ctx.rotate(o.state==="lift"?Math.sin(o.rot)*.55:Math.sin(time*1.3+o.wob)*.02);
- if(atlasReady&&SPRITE_KINDS[o.kind]){
+ const useSprite=atlasReady&&SPRITE_KINDS[o.kind];
+ let sw=0,shh=0,sm=null,anchor=r*.05,shadowRx=r*1.02;
+ if(useSprite){
   const vars=SPRITE_KINDS[o.kind];
   const name=vars[Math.min(vars.length-1,(o.hue*vars.length)|0)];
-  const m=SPRITE_META[name];
-  const w=r*(SPRITE_W[o.kind]||3),hh=w*m[3]/m[2];
+  sm=SPRITE_META[name];
+  sw=r*(SPRITE_W[o.kind]||3);shh=sw*sm[3]/sm[2];
+  const g=SPRITE_GROUND[o.kind]||[.12,.45];
+  anchor=sw*g[0];shadowRx=sw*g[1];
+ }
+ const shScale=1-lift*.35,shAlpha=1-lift*.72;
+ ell(sp.x,sp.y,shadowRx*shScale,shadowRx*.5*shScale,`rgba(16,42,26,${.2*shAlpha})`);
+ ell(sp.x,sp.y,shadowRx*.74*shScale,shadowRx*.37*shScale,`rgba(16,42,26,${.22*shAlpha})`);
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(o.state==="lift"?Math.sin(o.rot)*.55:(o.cat==="farm"?Math.sin(time*1.3+o.wob)*.02:0));
+ if(useSprite){
+  const w=sw,hh=shh,m=sm;
   const bob=(o.cat==="farm"&&o.state==="idle")?Math.abs(Math.sin(time*6+o.wob))*r*.07:0;
-  ctx.drawImage(atlasImg,m[0],m[1],m[2],m[3],-w/2,-hh+r*.14-bob,w,hh);
+  ctx.drawImage(atlasImg,m[0],m[1],m[2],m[3],-w/2,-hh+anchor-bob,w,hh);
   ctx.restore();
   if(o.state==="idle"&&o.r>radiusFor(player.mass)*0.98){
    const bob2=Math.sin(time*3+o.wob)*4;
    ctx.font=`900 ${Math.max(12,16*cam.z+6)}px Trebuchet MS`;ctx.textAlign="center";
    ctx.lineWidth=4;ctx.strokeStyle="rgba(23,50,74,.75)";
-   ctx.strokeText("▲",p.x,p.y-hh-8+bob2);
-   ctx.fillStyle="#ffd93d";ctx.fillText("▲",p.x,p.y-hh-8+bob2);
+   ctx.strokeText("▲",p.x,p.y-hh+anchor-8+bob2);
+   ctx.fillStyle="#ffd93d";ctx.fillText("▲",p.x,p.y-hh+anchor-8+bob2);
   }
   return;
  }
