@@ -13,6 +13,7 @@ import {
 } from './constants';
 import { ProximityCard, ProxGameView } from './proxcard';
 import { PosterStreamManager, PosterTarget, PosterStats } from './posterstream';
+import { guardCanvasTapClickThrough } from '../clickguard';
 
 export interface HallCallbacks {
   onProxPlay(slug: string): void;
@@ -266,6 +267,16 @@ export class Hall {
     this.avatar.x = clamp(this.avatar.x, 24, this.worldW - 24);
     this.avatarY = this.floorLine;
     this.liftCache = 0;
+    this.clearHitRects();
+  }
+
+  /** 이전 프레임의 히트 영역 비우기 — 층 전환·리사이즈 직후 다음 렌더 전 탭이 옛 층/옛 레이아웃 좌표에 걸리지 않게 */
+  private clearHitRects() {
+    this.gameRects = [];
+    this.objRects = [];
+    this.cabBoxes = [];
+    this.archBoxes = [];
+    this.renderedCabinets = 0;
   }
 
   private buildLayouts() {
@@ -467,6 +478,7 @@ export class Hall {
     this.avatarY = this.floorLine;
     this.liftCache = 0;
     this.posterStream.clear(performance.now());
+    this.clearHitRects();
     this.buildNpcs();
     this.updateFloorChips();
     if (!opts.silent) this.cb.onFloorChange?.(this.floor);
@@ -511,7 +523,7 @@ export class Hall {
   }
   private onResize = () => { if (this.imgs) { this.measure(); this.buildNpcs(); } };
   refreshSize() { if (this.imgs) { this.measure(); this.buildNpcs(); } }
-  setActive(v: boolean) { this.active = v; if (v && this.imgs) this.measure(); }
+  setActive(v: boolean) { this.active = v; if (v && this.imgs) this.measure(); if (!v) this.clearHitRects(); }
 
   private localXY(e: PointerEvent | WheelEvent | MouseEvent): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
@@ -633,19 +645,21 @@ export class Hall {
     if (hit.kind === 'counter') {
       const it = this.layout.items.find((c) => c.kind === 'counter');
       if (it) this.walkTo(clamp(it.x + it.w * 0.4, 24, this.worldW - 24), null);
+      guardCanvasTapClickThrough(); // 같은 터치 제스처의 합성 click 이 방금 연 모달 행을 누르지 않게
       this.cb.onBoard();
       return;
     }
     if (hit.kind === 'relay') {
       const it = this.layout.items.find((c) => c.kind === 'relay');
       if (it) this.walkTo(clamp(it.x + it.w / 2, 24, this.worldW - 24), null);
+      guardCanvasTapClickThrough();
       this.cb.onRelay();
       return;
     }
-    if (hit.kind === 'elevator') { this.openElevator(); return; }
+    if (hit.kind === 'elevator') { guardCanvasTapClickThrough(); this.openElevator(); return; }
     if (hit.kind === 'cta') {
       const f = this.floor;
-      if (f.genre) this.cb.onSubmitGenre(f.genre);
+      if (f.genre) { guardCanvasTapClickThrough(); this.cb.onSubmitGenre(f.genre); }
     }
   }
 
