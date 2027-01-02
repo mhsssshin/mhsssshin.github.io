@@ -1,10 +1,10 @@
 {
   "portal": "hub",
-  "jsBytes": 178815,
-  "jsGzipBytes": 55863,
+  "jsBytes": 178818,
+  "jsGzipBytes": 55860,
   "assetFiles": 19,
   "assetBytes": 771598,
   "assetGzipBytes": 772081,
-  "totalGzipBytes": 828576,
-  "builtAt": "2027-01-02T00:40:40.611Z"
+  "totalGzipBytes": 828573,
+  "builtAt": "2027-01-02T00:46:06.163Z"
 }
