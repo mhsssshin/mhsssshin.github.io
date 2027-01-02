@@ -38,17 +38,18 @@ export const CHAR_SETS: Record<string, CharSetDef> = {
   blue: {
     key: 'blue',
     front: 'blue_front.webp',
-    walk: ['blue_walk1.webp', 'blue_walk2.webp', 'blue_walk3.webp'],
+    walk: ['blue_walk1.webp', 'blue_walk2.webp', 'blue_walk3.webp', 'blue_walk4.webp'],
+    back: 'blue_back.webp',
   },
-  orange: {
-    key: 'orange',
-    front: 'orange_front.webp',
-    walk: ['orange_walk1.webp', 'orange_walk2.webp', 'orange_walk3.webp'],
+  tee: {
+    key: 'tee',
+    front: 'tee_front.webp',
+    walk: ['tee_walk1.webp', 'tee_walk2.webp', 'tee_walk3.webp', 'tee_walk4.webp'],
   },
 };
 
 /** NPC 로 돌아다니는 세트 키(플레이어 제외) */
-export const NPC_KEYS = ['sailor', 'pink', 'blue', 'orange'];
+export const NPC_KEYS = ['sailor', 'pink', 'blue', 'tee'];
 
 export interface CharImages {
   front: HTMLImageElement;

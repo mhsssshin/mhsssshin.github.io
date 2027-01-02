@@ -10,7 +10,7 @@
 - **공간 엔진 교체(`src/hall/`)**: 방사형 도시(v2.0) → **완전 정면 2D 입면도 횡스크롤 복도**(원근·쿼터뷰·핀치 줌·원형 미니맵 없음).
   - 배경: 따뜻한 나무 패널 벽(`wall_tile.webp` 가로 미러 반복) · 천장 타일 + **형광등·선풍기(회전)·페넌트 가랜드** · 파스텔 몰딩 줄무늬 · 크림 걸레받이 · 민트/크림 다이아 타일 바닥 · **존 아치 간판**(`arch_sign.webp` + 영문 지명: ACTION·ARCADE·PUZZLE…).
   - 스프라이트(전부 `images` CLI 생성 → `scripts/process_hall_art.py` 로 흰 배경 키잉·트림·WebP 경량화, 합 178KB): `cabinet_shell.webp`(세로 2:3 화면을 실측해 포스터를 정면으로 얹음) · `lobby_counter.webp`(사장님·컵라면 진열·음료 냉장고·게시판) · `relay_pc.webp`(CRT 모니터에 픽셀 애니메이션) · `elevator_doors.webp`(층 표시창에 현재 층) · `arch_sign.webp` · 타일 3종.
-  - **손그림 치비 캐릭터(2027-01-02)**: `assets/hall/chars/` **5세트 24장 · 합 168KB** (`scripts/process_char_art.py` — 흰 배경 키잉·프리멀티플라이드 리샘플·공통 캔버스 112×190·정면 높이 184px 기준·발 baseline 통일·알파 WebP q78). 플레이어(민트 후드+노란 백팩): 정면 대기 · 옆면 걷기 4프레임(왼쪽은 좌우 반전) · **뒷모습** / NPC 4종: 세일러복 여학생 · 핑크 후드티+음료 여학생(각 걷기 4) · 파란 후드 남학생 · 주황 후드 남학생(각 걷기 3, 주황은 파랑 세트 HSV 색 변환). 기존 평면 원·사각형 `drawAvatar`(`src/avatar.ts`)는 삭제.
+  - **손그림 치비 캐릭터(2027-01-02)**: `assets/hall/chars/` **5세트 27장 · 합 186KB** (`scripts/process_char_art.py` — 흰 배경 키잉·프리멀티플라이드 리샘플·공통 캔버스 112×190·정면 높이 184px 기준·발 baseline 통일·알파 WebP q78). 플레이어(민트 후드+노란 백팩): 정면 대기 · 옆면 걷기 4프레임(왼쪽은 좌우 반전) · **뒷모습** / NPC 4종: 세일러복 여학생 · 핑크 후드티+음료 여학생 · 파란 후드 남학생(뒷모습 포함) · 흰 티 남학생(각 정면+걷기 4). 기존 평면 원·사각형 `drawAvatar`(`src/avatar.ts`)는 삭제.
   - 층별 카비닛 색: 셸 스프라이트에 hue-rotate 를 미리 입혀(`buildShells`) 2F 빨강·3F 민트·4F 보라·5F 파랑·6F 분홍·7F 초록으로 구분.
 - **층별 구조 (상단 층 칩 + 엘리베이터로 즉시 이동)**:
   - **1F 로비**: 왼쪽 `사장님 카운터`(탭 → 게시판/공지 모달) → `릴레이 PC`(탭 → 함께 만드는 게임 모달) → **`TOP 3` 명예의 전당** 대형 아케이드 캐비닛 3대(전체 인기 상위 3종 = 호텔 미드나잇·UFO 피스트·볼 포지, 1.05배 확대·왕관·TOP 배지·금빛 후광·아치 간판) → 오른쪽 끝 `엘리베이터`(탭 → 층 선택 모달). 월드 1,738px(모바일).
@@ -55,7 +55,7 @@ src/submit.ts               투고 폼
 src/main.ts                 부트·배치·딥링크·window.__DD 훅(ui·hall·submit·personal·placed·floors)
 scripts/build.mjs           esbuild 번들
 scripts/process_hall_art.py images CLI 원본 → 알파 WebP 스프라이트·타일·실측 메타(work/dd-games-hall/art-meta.json)
-scripts/process_char_art.py characters 원본(work/dd-games-hall/chars_raw) → 알파 WebP 캐릭터 24장(work/dd-games-hall/chars-meta.json)
+scripts/process_char_art.py characters 원본(work/dd-games-hall/chars_raw) → 알파 WebP 캐릭터 27장(work/dd-games-hall/chars-meta.json)
 scripts/process_crt_posters.py 가로 커버(assets/covers) → CRT 비율 무잘림 포스터 <slug>-crt.webp 8장
 scripts/process_logo.py     로고 B안(뱅갈 네이비) → 마크·파비콘·앱아이콘·OG
 supabase/                   v1 스키마·시드 SQL (J3 실연동 예정)
@@ -73,7 +73,7 @@ python3 scripts/process_crt_posters.py        # CRT 포스터 재합성 (원본:
 ## 테스트
 
 `work/dd-games-hall/e2e/hall_e2e.py` — Playwright 모바일 390×844·데스크톱 1280×720 **82 checks**
-(층 이동·스와이프/관성/휠/드래그/방향키·캐비닛 탭→아바타 이동→프리뷰 카드→바로 플레이·내 메뉴·목록·딥링크·reduced-motion·`?stress=1000` 가상화/스트리밍 실측·캐릭터 5세트 24장 로드·-crt.webp만 요청·뒷모습 전환·콘솔 에러 0·외부 요청 0).
+(층 이동·스와이프/관성/휠/드래그/방향키·캐비닛 탭→아바타 이동→프리뷰 카드→바로 플레이·내 메뉴·목록·딥링크·reduced-motion·`?stress=1000` 가상화/스트리밍 실측·캐릭터 5세트 27장 로드·-crt.webp만 요청·뒷모습 전환·콘솔 에러 0·외부 요청 0).
 스크린샷: `shots/chars-1f-desktop.png` · `shots/chars-2f-action-mobile.png` · `shots/chars-preview-backview-mobile.png` (외 `hall-*.png`).
 결과: `work/dd-games-hall/e2e-result.json` · 스크린샷: `work/dd-games-hall/shots/`
 

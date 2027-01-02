@@ -7,7 +7,7 @@
 - 흰 배경: 가장자리 연결 플러드필 키잉 + 알파 페더/커브(흰 테두리 제거)
 - 정규화: 세트의 '정면' 스프라이트 bbox 높이를 184px로 맞추고 같은 배율을 세트 전체 프레임에 적용
 - 정렬: 가로 bbox 중심 → 캔버스 중앙, 세로 bbox 하단(발) → 캔버스 하단 3px 위 (baseline 통일)
-- 4번째 NPC `orange`(주황 후드 남학생)는 `blue` 스프라이트를 HSV 색 변환해 만든다(이미지 크레딧 소진 대체)
+- 세트: player(정면·걷기4·뒷모습) / NPC sailor·pink·blue·tee(흰 티 남학생)
 """
 import json
 import math
@@ -31,12 +31,11 @@ SETS = {
     'player': ('player_front', ['player_walk1', 'player_walk2', 'player_walk3', 'player_walk4'], 'player_back'),
     'sailor': ('sailor_front', ['sailor_walk1', 'sailor_walk2', 'sailor_walk3', 'sailor_walk4'], None),
     'pink':   ('pink_front', ['pink_walk1', 'pink_walk2', 'pink_walk3', 'pink_walk4'], None),
-    'blue':   ('blue_front', ['blue_walk1', 'blue_walk2', 'blue_walk3'], None),
+    'blue':   ('blue_front', ['blue_walk1', 'blue_walk2', 'blue_walk3', 'blue_walk4'], 'blue_back'),
+    'tee':    ('tee_front', ['tee_walk1', 'tee_walk2', 'tee_walk3', 'tee_walk4'], None),
 }
-# 색 변환 파생 세트: 이름 -> (원본 세트, 후드 색조 목표°, 머리/가방 틴트)
-DERIVED = {
-    'orange': ('blue', 27),   # 하늘색 후드 → 주황 후드 (남학생 4번째 NPC)
-}
+# 색 변환 파생 세트(미사용 — 크레딧 복구 후 tee 실생성으로 대체)
+DERIVED = {}
 
 
 def key_white_bg(img: Image.Image, thresh=236, sat=18) -> Image.Image:
@@ -184,6 +183,8 @@ def process_raw(name: str, recolor=None) -> Image.Image:
 
 
 def main():
+    for stale in list(OUT.glob('orange_*.webp')):
+        stale.unlink()
     meta = {'canvas': {'w': CW, 'h': CH}, 'targetH': TARGET_H, 'bottomPad': BOTTOM_PAD, 'sets': {}}
     total = 0
     all_out = {}
