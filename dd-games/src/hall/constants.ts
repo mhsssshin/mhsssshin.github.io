@@ -83,6 +83,16 @@ export const ELEV = { aspect: 6894 / 10000, display: { x: 0.2839, y: 0.0, w: 0.3
 export const ARCH = { aspect: 2.6649, text: { x: 0.2206, y: 0.1223, w: 0.5589, h: 0.7553 } } as const;
 export const COUNTER = { aspect: 1.4446 } as const;
 
+/**
+ * 치비 캐릭터 비례(시안 2027-01-02): 복도에 선 캐릭터의 머리 끝 = 오락기 상단에서 0.635 지점
+ * (캐비닛 스프라이트 실측: CRT 화면 하단 0.600 · 조이스틱 볼 0.625~0.638 · 버튼 0.66~0.69)
+ * → 발끝이 바닥선(floorLine)일 때 캐릭터 키 ≈ 오락기 높이의 46~48%.
+ * 값은 오락기 하단(wallBase) 기준 머리 끝 높이 / outerH.
+ */
+export const CHAR_HEAD_TOP = 0.365;
+/** 캐비닛 앞(뒷모습) 발끝 선 = wallBase + 2 */
+export const CHAR_BACK_Y_OFF = 2;
+
 /** ?stress=N 더미 포스터: 실제 포스터 8종을 순환 매핑(고유 쿼리로 개별 로드/해제 검증) */
 export const STRESS_POSTER_SLUGS = [
   'hotel-midnight', 'haulerang', 'ball-forge', 'ufo-feast',

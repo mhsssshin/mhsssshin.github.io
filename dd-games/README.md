@@ -10,7 +10,8 @@
 - **공간 엔진 교체(`src/hall/`)**: 방사형 도시(v2.0) → **완전 정면 2D 입면도 횡스크롤 복도**(원근·쿼터뷰·핀치 줌·원형 미니맵 없음).
   - 배경: 따뜻한 나무 패널 벽(`wall_tile.webp` 가로 미러 반복) · 천장 타일 + **형광등·선풍기(회전)·페넌트 가랜드** · 파스텔 몰딩 줄무늬 · 크림 걸레받이 · 민트/크림 다이아 타일 바닥 · **존 아치 간판**(`arch_sign.webp` + 영문 지명: ACTION·ARCADE·PUZZLE…).
   - 스프라이트(전부 `images` CLI 생성 → `scripts/process_hall_art.py` 로 흰 배경 키잉·트림·WebP 경량화, 합 178KB): `cabinet_shell.webp`(세로 2:3 화면을 실측해 포스터를 정면으로 얹음) · `lobby_counter.webp`(사장님·컵라면 진열·음료 냉장고·게시판) · `relay_pc.webp`(CRT 모니터에 픽셀 애니메이션) · `elevator_doors.webp`(층 표시창에 현재 층) · `arch_sign.webp` · 타일 3종.
-  - **손그림 치비 캐릭터(2027-01-02)**: `assets/hall/chars/` **5세트 27장 · 합 186KB** (`scripts/process_char_art.py` — 흰 배경 키잉·프리멀티플라이드 리샘플·공통 캔버스 112×190·정면 높이 184px 기준·발 baseline 통일·알파 WebP q78). 플레이어(민트 후드+노란 백팩): 정면 대기 · 옆면 걷기 4프레임(왼쪽은 좌우 반전) · **뒷모습** / NPC 4종: 세일러복 여학생 · 핑크 후드티+음료 여학생 · 파란 후드 남학생(뒷모습 포함) · 흰 티 남학생(각 정면+걷기 4). 기존 평면 원·사각형 `drawAvatar`(`src/avatar.ts`)는 삭제.
+  - **손그림 치비 캐릭터(2027-01-02)**: `assets/hall/chars/` **5세트 27장 · 합 447KB** (`scripts/process_char_art.py` — 흰 배경 키잉·프리멀티플라이드 리샘플·공통 캔버스 224×380(2×)·정면 높이 368px 기준·발 baseline 통일·알파 WebP q78).
+  - **치비 비례 확대(2027-01-02 시안)**: 캐릭터 스케일을 화면 높이가 아니라 **캐비닛 높이(outerH)에 연동** — 복도(floorLine)에 선 캐릭터의 머리 끝이 오락기 상단에서 **0.635 지점(조이스틱 볼 0.625~0.638 · 버튼 0.66~0.69)**, 즉 캐릭터 키 = 오락기 높이의 **46.1~48.1%**(1280×720 47.1% · 390×844 47.4% · 390×667 46.1% · 1440×900 48.1%, 기존 16.8~19.9%의 약 2.4~2.7배). CRT 화면 하단(0.600)은 덮지 않는다. **캐비닛 앞 뒷모습**은 한 단 깊이 들어간 셈으로 살짝 작게(오락기 높이의 39.5~39.6%) 보이며 머리 끝을 **CRT 화면 하단 +4px**에 고정해 포스터를 가리지 않는다(발끝 wallBase+2 → 663, 390×844에서 머리 493 · 화면 하단 489 · lift 301 · 카드 374). 복도↔캐비닛 앞 이동 시 깊이(avatarY)에 따라 스케일을 연속 보간. 그림자·player 링·바운스·화살표도 비례 조정. 플레이어(민트 후드+노란 백팩): 정면 대기 · 옆면 걷기 4프레임(왼쪽은 좌우 반전) · **뒷모습** / NPC 4종: 세일러복 여학생 · 핑크 후드티+음료 여학생 · 파란 후드 남학생(뒷모습 포함) · 흰 티 남학생(각 정면+걷기 4). 기존 평면 원·사각형 `drawAvatar`(`src/avatar.ts`)는 삭제.
   - 층별 카비닛 색: 셸 스프라이트에 hue-rotate 를 미리 입혀(`buildShells`) 2F 빨강·3F 민트·4F 보라·5F 파랑·6F 분홍·7F 초록으로 구분.
 - **층별 구조 (상단 층 칩 + 엘리베이터로 즉시 이동)**:
   - **1F 로비**: 왼쪽 `사장님 카운터`(탭 → 게시판/공지 모달) → `릴레이 PC`(탭 → 함께 만드는 게임 모달) → **`TOP 3` 명예의 전당** 대형 아케이드 캐비닛 3대(전체 인기 상위 3종 = 호텔 미드나잇·UFO 피스트·볼 포지, 1.05배 확대·왕관·TOP 배지·금빛 후광·아치 간판) → 오른쪽 끝 `엘리베이터`(탭 → 층 선택 모달). 월드 1,738px(모바일).
@@ -74,7 +75,7 @@ python3 scripts/process_crt_posters.py        # CRT 포스터 재합성 (원본:
 
 `work/dd-games-hall/e2e/hall_e2e.py` — Playwright 모바일 390×844·데스크톱 1280×720 **82 checks**
 (층 이동·스와이프/관성/휠/드래그/방향키·캐비닛 탭→아바타 이동→프리뷰 카드→바로 플레이·내 메뉴·목록·딥링크·reduced-motion·`?stress=1000` 가상화/스트리밍 실측·캐릭터 5세트 27장 로드·-crt.webp만 요청·뒷모습 전환·콘솔 에러 0·외부 요청 0).
-스크린샷: `shots/chars-1f-desktop.png` · `shots/chars-2f-action-mobile.png` · `shots/chars-preview-backview-mobile.png` (외 `hall-*.png`).
+스크린샷: `shots/scale-1f-desktop.png` · `shots/scale-2f-action-mobile.png` · `shots/scale-preview-backview-mobile.png` (치비 비례 확대 검수, `e2e/scale_shots.py`) · `shots/chars-1f-desktop.png` · `shots/chars-2f-action-mobile.png` · `shots/chars-preview-backview-mobile.png` (외 `hall-*.png`).
 결과: `work/dd-games-hall/e2e-result.json` · 스크린샷: `work/dd-games-hall/shots/`
 
 ## 다음 단계

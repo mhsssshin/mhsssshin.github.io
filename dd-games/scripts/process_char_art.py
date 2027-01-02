@@ -2,8 +2,10 @@
 """DD 게임즈 C안 — 손그림 치비 캐릭터 스프라이트 후처리 (2027-01-02)
 
 입력: work/dd-games-hall/chars_raw/*.png  (images CLI 생성, 흰 배경 864×1152)
-출력: work/dd-games/assets/hall/chars/*.webp (알파 WebP, 공통 캔버스 112×190)
+출력: work/dd-games/assets/hall/chars/*.webp (알파 WebP, 공통 캔버스 224×380 = 2× 해상도)
       work/dd-games-hall/chars-meta.json
+- 2× 해상도(2027-01-02 비례 확대): 로컬 표시 높이는 최대 ~210 CSS px(모바일 DPR2 = 420 device px)라
+  기존 190px 캔버스는 2배 업스케일로 뭉갰다 → 원본 864×1152에서 2배 크기(380px)로 다시 굽는다
 - 흰 배경: 가장자리 연결 플러드필 키잉 + 알파 페더/커브(흰 테두리 제거)
 - 정규화: 세트의 '정면' 스프라이트 bbox 높이를 184px로 맞추고 같은 배율을 세트 전체 프레임에 적용
 - 정렬: 가로 bbox 중심 → 캔버스 중앙, 세로 bbox 하단(발) → 캔버스 하단 3px 위 (baseline 통일)
@@ -21,9 +23,9 @@ RAW = ROOT / 'work/dd-games-hall/chars_raw'
 OUT = ROOT / 'work/dd-games/assets/hall/chars'
 OUT.mkdir(parents=True, exist_ok=True)
 
-CW, CH = 112, 190          # 공통 캔버스
-TARGET_H = 184             # 정면 스프라이트 bbox 높이(px)
-BOTTOM_PAD = 3
+CW, CH = 224, 380          # 공통 캔버스 (구 112×190의 2×)
+TARGET_H = 368             # 정면 스프라이트 bbox 높이(px) (구 184의 2×)
+BOTTOM_PAD = 6
 Q = 78
 
 # 세트: (정면, [걷기...], 뒷모습 or None)

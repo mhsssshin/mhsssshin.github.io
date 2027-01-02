@@ -5,11 +5,11 @@
 // - 좌우 스와이프 관성 스크롤·휠/방향키·아바타 걷기·캐비닛 1탭 → 이동 후 상세 프리뷰 카드
 import { Game } from '../types';
 import { aiLabel } from '../constants';
-import { CHAR_SETS, NPC_KEYS, CharImages, charAssetUrls, drawCharSprite, walkFrameIndex, CHAR_BASE_H } from '../chars';
+import { CHAR_SETS, NPC_KEYS, CharImages, charAssetUrls, drawCharSprite, walkFrameIndex, CHAR_BASE_H, CHAR_UNIT_H } from '../chars';
 import { HallGame } from './place';
 import {
   FLOORS, FLOOR_BY_ID, GENRE_FLOORS, FloorDef, FloorId, HALL_ASSETS, CAB, PC, ELEV, ARCH, COUNTER,
-  HALL_CFG, STRESS_POSTER_SLUGS, STRESS_FLOOR, FONT_STACK, ARCH as ARCH_META,
+  HALL_CFG, STRESS_POSTER_SLUGS, STRESS_FLOOR, FONT_STACK, ARCH as ARCH_META, CHAR_HEAD_TOP, CHAR_BACK_Y_OFF,
 } from './constants';
 import { ProximityCard, ProxGameView } from './proxcard';
 import { PosterStreamManager, PosterTarget, PosterStats } from './posterstream';
@@ -104,7 +104,10 @@ export class Hall {
   private wallBase = 661; private floorLine = 708; private ceilH = 89;
   private archW = 0;
   private floorDepth = 130;
-  private avatarScale = 1.24;
+  /** 복도(발밑 floorLine)에 선 치비 캐릭터의 스케일 — 오락기 높이에 비례(시안 46~48%) */
+  private avatarScale = 2.6;
+  /** 캐비닛 앞(뒷모습, 발끝 wallBase+2) 스케일 — 머리 끝이 CRT 화면 하단을 넘지 않는 상한 */
+  private backScale = 2.2;
 
   private imgs!: { cabinet: HTMLImageElement; counter: HTMLImageElement; relayPc: HTMLImageElement; elevator: HTMLImageElement; arch: HTMLImageElement; wall: HTMLImageElement; ceiling: HTMLImageElement; floor: HTMLImageElement };
   private shells = new Map<FloorId, HTMLCanvasElement>();
@@ -245,7 +248,12 @@ export class Hall {
     this.wallBase = Math.round(this.H * 0.835);
     this.floorDepth = this.H - this.wallBase;
     this.floorLine = this.wallBase + Math.round(clamp(this.floorDepth * 0.36, 24, 56));
-    this.avatarScale = clamp(this.H / 640, 1.0, 1.3);
+    // 치비 캐릭터 비례(시안): 캐비닛 높이에 연동해 화면 크기와 무관하게 같은 비율을 유지한다.
+    //  - 복도(floorLine): 머리 끝 = wallBase - outerH*CHAR_HEAD_TOP (오락기 상단에서 0.635 · 조이스틱/버튼 패널)
+    //  - 캐비닛 앞(뒷모습): 한 단 깊이 들어간 셈으로 살짝 작게, 머리 끝은 CRT 화면 하단 -4px (포스터를 가리지 않는 상한)
+    const scrBottom = this.wallBase - this.outerH * (1 - (CAB.screen.y + CAB.screen.h));
+    this.backScale = Math.max(1.4, (this.wallBase + CHAR_BACK_Y_OFF - scrBottom - 4) / CHAR_UNIT_H);
+    this.avatarScale = ((this.floorLine - this.wallBase) + this.outerH * CHAR_HEAD_TOP) / CHAR_UNIT_H;
     this.archW = this.outerW * 1.35;
     const top3H = this.outerH * this.top3Scale;
     const archH3 = (this.outerW * 1.5) / ARCH.aspect;
@@ -1410,7 +1418,7 @@ export class Hall {
     if (isPlayer) {
       const pulse = 0.65 + 0.35 * Math.sin(this.time * 3.4);
       ctx.strokeStyle = `rgba(255, 196, 84, ${0.55 + 0.3 * pulse})`;
-      ctx.lineWidth = 2.2 * scale;
+      ctx.lineWidth = Math.min(3.4, 2.2 * scale * 0.62);
       ctx.beginPath(); ctx.ellipse(x, y + 2.0 * scale, 16.4 * scale, 6.1 * scale, 0, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();
@@ -1421,16 +1429,17 @@ export class Hall {
     // NPC(손님) — 손그림 치비 걷기 사이클, 가끔 멈춰 서서 정면 대기
     for (const n of this.npcs) {
       const x = n.x - this.scrollX;
-      if (x < -80 || x > this.W + 80) continue;
+      if (x < -140 || x > this.W + 140) continue;
       const set = this.chars.get(n.set);
       if (!set) continue;
       const y = this.floorLine + n.yOff + oy;
       const s = scale * 0.94;
+      const bob = s / 2.2; // 걷기 바운스·숨쉬기 진폭도 캐릭터 크기에 비례
       this.drawActorShadow(ctx, x, y, s, false);
       if (n.idle > 0) {
-        drawCharSprite(ctx, set.front, x, y, s, false, Math.sin(this.time * 2.1 + n.x * 0.01) * 0.7);
+        drawCharSprite(ctx, set.front, x, y, s, false, Math.sin(this.time * 2.1 + n.x * 0.01) * 0.7 * bob);
       } else {
-        drawCharSprite(ctx, set.walk[walkFrameIndex(n.phase, set.walk.length)], x, y, s, n.dir < 0, -Math.abs(Math.sin(n.phase)) * 1.5);
+        drawCharSprite(ctx, set.walk[walkFrameIndex(n.phase, set.walk.length)], x, y, s, n.dir < 0, -Math.abs(Math.sin(n.phase)) * 1.5 * bob);
       }
       this.dc();
     }
@@ -1439,22 +1448,28 @@ export class Hall {
     if (!ps) return;
     const a = this.avatar;
     const px = a.x - this.scrollX, py = this.avatarY + oy;
-    this.drawActorShadow(ctx, px, py, scale, true);
+    // 깊이 보정: 바닥(floorLine)에서는 avatarScale, 캐비닛 앞(wallBase+2)으로 다가가면 backScale 로 연속 보간
+    const backY = this.wallBase + CHAR_BACK_Y_OFF;
+    const depth = clamp((this.floorLine - this.avatarY) / Math.max(1, this.floorLine - backY), 0, 1);
+    const pScale = scale + (this.backScale - scale) * depth;
+    const bob = pScale / 2.2;
+    this.drawActorShadow(ctx, px, py, pScale, true);
     let sprite: 'front' | 'walk' | 'back' = 'front';
     if (ps.back && this.isPlayerBack()) {
       sprite = 'back';
-      drawCharSprite(ctx, ps.back, px, py, scale, false, 0);
+      drawCharSprite(ctx, ps.back, px, py, pScale, false, 0);
     } else if (a.walking) {
       sprite = 'walk';
-      drawCharSprite(ctx, ps.walk[walkFrameIndex(a.phase, ps.walk.length)], px, py, scale, a.dirX < 0, -Math.abs(Math.sin(a.phase)) * 1.6);
+      drawCharSprite(ctx, ps.walk[walkFrameIndex(a.phase, ps.walk.length)], px, py, pScale, a.dirX < 0, -Math.abs(Math.sin(a.phase)) * 1.6 * bob);
     } else {
-      drawCharSprite(ctx, ps.front, px, py, scale, false, Math.sin(this.time * 2.1 + a.x * 0.01) * 0.7);
+      drawCharSprite(ctx, ps.front, px, py, pScale, false, Math.sin(this.time * 2.1 + a.x * 0.01) * 0.7 * bob);
     }
     this.playerSprite = sprite;
-    // 내 아바타 표시 화살표(머리 위)
+    // 내 아바타 표시 화살표(머리 위) — 화살표는 캐릭터 비율을 따라 조금만 커진다
+    const arrowS = clamp(0.9 + pScale * 0.14, 1.0, 1.45);
     ctx.save();
-    ctx.translate(px, py - (CHAR_BASE_H + 4) * scale + Math.sin(this.time * 3.2) * 2.0 * scale);
-    ctx.scale(scale, scale);
+    ctx.translate(px, py - (CHAR_BASE_H + 4) * pScale + Math.sin(this.time * 3.2) * 2.0 * arrowS);
+    ctx.scale(arrowS, arrowS);
     ctx.fillStyle = '#FF8A5C';
     ctx.strokeStyle = '#FFF6E9';
     ctx.lineWidth = 1.6;
@@ -1525,6 +1540,9 @@ export class Hall {
       W: this.W, H: this.H, dpr: this.dpr,
       outerW: Math.round(this.outerW * 10) / 10, outerH: Math.round(this.outerH * 10) / 10,
       wallBase: this.wallBase, floorLine: this.floorLine, ceilH: this.ceilH, lift: Math.round(this.lift * 10) / 10,
+      avatarScale: Math.round(this.avatarScale * 100) / 100, backScale: Math.round(this.backScale * 100) / 100,
+      charPx: Math.round(CHAR_UNIT_H * this.avatarScale), charPct: Math.round((CHAR_UNIT_H * this.avatarScale / this.outerH) * 1000) / 10,
+      backPx: Math.round(CHAR_UNIT_H * this.backScale), backPct: Math.round((CHAR_UNIT_H * this.backScale / this.outerH) * 1000) / 10,
       placed: this.placed.length,
       cabinetsInFloor: this.layout.cabinets.length,
       itemsInFloor: this.layout.items.length,

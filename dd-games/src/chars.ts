@@ -1,15 +1,20 @@
 // DD 게임즈 C안 — 손그림 치비 캐릭터 스프라이트 정의·렌더 (2027-01-02)
 // images CLI 생성 → scripts/process_char_art.py:
-//   공통 캔버스 112×190 · 정면 bbox 높이 184px · 발 baseline 캔버스 하단 3px 위 · 알파 WebP
+//   공통 캔버스 224×380(2×) · 정면 bbox 높이 368px · 발 baseline 캔버스 하단 6px 위 · 알파 WebP
+//   (2027-01-02 비례 확대: 로컬 표시 높이 최대 ~210 CSS px = 모바일 DPR2 420 device px → 380px 캔버스로 선명)
 // 기존 평면 도형 drawAvatar 는 전면 폐기하고 이 스프라이트 렌더만 사용한다.
 
 export const CHAR_BASE = 'assets/hall/chars/';
 
 /** 공통 스프라이트 캔버스(px) — process_char_art.py 와 동일해야 한다 */
-export const CHAR_CANVAS = { w: 112, h: 190 } as const;
-export const CHAR_BOTTOM_PAD = 3;
-/** 캔버스(190px)가 화면에서 차지하는 높이(로컬 px). avatarScale 을 곱해 사용 */
+export const CHAR_CANVAS = { w: 224, h: 380 } as const;
+export const CHAR_BOTTOM_PAD = 6;
+/** 캔버스(380px)가 화면에서 차지하는 높이(로컬 px). avatarScale 을 곱해 사용 */
 export const CHAR_BASE_H = 68;
+/** 캔버스 높이 대비 발끝(y)에서 머리 끝까지의 비율(위·아래 여백 제외) — 184/190 과 같은 값 */
+export const CHAR_HEAD_RATIO = 1 - (2 * CHAR_BOTTOM_PAD) / CHAR_CANVAS.h;
+/** scale 1.0 스프라이트 한 마리의 머리 끝 높이(px) = CHAR_BASE_H * CHAR_HEAD_RATIO */
+export const CHAR_UNIT_H = CHAR_BASE_H * CHAR_HEAD_RATIO;
 
 export interface CharSetDef {
   key: string;
