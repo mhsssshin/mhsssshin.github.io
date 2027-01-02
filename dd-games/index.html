@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DD 게임즈 — 한국적 오락실 광장</title>
+<meta name="description" content="AI로 만든 HTML5 게임이 투고·자동 QA·심사를 거쳐 한옥 오락실 광장 부스로 입점하는 한국어 웹게임 플랫폼, DD 게임즈.">
+<meta name="theme-color" content="#FFF6E9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFF6E9'/%3E%3Cpath d='M4 15c4-6 20-6 24 0l-2 2H6z' fill='%233E4A52'/%3E%3Crect x='8' y='17' width='3' height='9' fill='%238A5A3B'/%3E%3Crect x='21' y='17' width='3' height='9' fill='%238A5A3B'/%3E%3Ccircle cx='16' cy='12' r='2.4' fill='%23F4D06F'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-view="plaza">
+
+<header class="topbar">
+  <div class="brand" aria-label="DD 게임즈">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M4 20c5-9 27-9 32 0l-3 3H7z" fill="#3E4A52"/>
+      <path d="M7 17c4-5 22-5 26 0" fill="none" stroke="#8FE3CF" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+      <rect x="9" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/>
+      <rect x="27" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/>
+      <rect x="14" y="22" width="12" height="6" rx="2" fill="#F4D06F"/>
+      <text x="20" y="27" font-size="5.2" font-weight="800" text-anchor="middle" fill="#6C4229" font-family="system-ui, sans-serif">DD</text>
+      <circle cx="9" cy="26" r="2.2" fill="#E86A5A"/>
+      <circle cx="31" cy="26" r="2.2" fill="#E86A5A"/>
+    </svg>
+    <span class="brand-name">DD 게임즈</span>
+  </div>
+
+  <div class="seg" role="tablist" aria-label="보기 전환">
+    <button class="seg-btn is-on" data-view="plaza" role="tab" aria-selected="true" type="button">광장</button>
+    <button class="seg-btn" data-view="list" role="tab" aria-selected="false" type="button">목록 보기</button>
+  </div>
+
+  <button class="btn btn-submit" id="btnOpenSubmit" type="button" aria-haspopup="dialog">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span class="btn-submit-text"><span class="hide-sm">게임 </span>올리기</span>
+  </button>
+</header>
+
+<!-- ============================== 광장 ============================== -->
+<main id="viewPlaza" class="view view-plaza">
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="plazaCanvas" tabindex="0" aria-label="DD 게임즈 광장 — 부스를 누르면 아바타가 달려가 게임 상세를 열어요. 방향키로도 걸어 다닐 수 있어요."></canvas>
+    <div id="boothMirrors" class="sr-only"></div>
+
+    <div class="loading" id="plazaLoading">
+      <div class="loading-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><path d="M4 20c5-9 27-9 32 0l-3 3H7z" fill="#3E4A52"/><rect x="9" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/><rect x="27" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/><rect x="14" y="22" width="12" height="6" rx="2" fill="#F4D06F"/></svg>
+      </div>
+      <div class="loading-logo">DD 게임즈</div>
+      <div class="loading-sub">광장 문 여는 중…</div>
+    </div>
+
+    <div class="guide-hint" id="guideHint">부스를 누르면 아바타가 달려가요 · 방향키로도 걸어 다녀요</div>
+  </div>
+
+  <aside class="side-panel side-left" aria-label="오늘의 HOT과 신규 입점">
+    <h2 class="side-title">오늘 HOT</h2>
+    <div id="sideHot"></div>
+    <h2 class="side-title">신규 입점</h2>
+    <div id="sideNew"></div>
+  </aside>
+
+  <aside class="side-panel side-right" aria-label="실시간 한줄평">
+    <h2 class="side-title">실시간 한줄평</h2>
+    <ul id="sideFeed" class="feed"></ul>
+  </aside>
+
+  <button id="boardChip" class="board-chip" type="button" aria-haspopup="dialog">
+    <span class="board-pin" aria-hidden="true"></span><span id="boardChipText">광장 게시판</span>
+  </button>
+
+  <button id="hotTicker" class="hot-ticker" type="button" aria-haspopup="dialog">
+    <span class="hot-flame" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 2c2.6 3.6 5.4 5.6 5.4 10.2A5.4 5.4 0 0 1 12 17.6a5.4 5.4 0 0 1-5.4-5.4C6.6 8.6 9.4 6.4 12 2z" fill="#FF8A3D"/><path d="M12 9.4c1.2 1.6 2.4 2.5 2.4 4.6a2.4 2.4 0 0 1-4.8 0c0-2.1 1.2-3 2.4-4.6z" fill="#FFD65C"/></svg>
+    </span>
+    <span class="hot-label">오늘 HOT</span>
+    <span class="hot-name" id="tickerName"></span>
+    <span class="hot-go" aria-hidden="true">▶</span>
+  </button>
+</main>
+
+<!-- ============================== 목록 보기 ============================== -->
+<main id="viewList" class="view view-list" hidden>
+  <div class="list-head">
+    <div class="chips" id="sortChips" role="tablist" aria-label="정렬">
+      <button class="chip is-on" data-sort="hot" type="button">HOT</button>
+      <button class="chip" data-sort="new" type="button">신규</button>
+      <button class="chip" data-sort="rating" type="button">평점</button>
+      <button class="chip" data-sort="all" type="button">전체</button>
+    </div>
+    <div class="chips chips-genre" id="genreChips" aria-label="장르 필터"></div>
+  </div>
+  <p class="list-count" id="listCount"></p>
+  <div class="card-grid" id="cardGrid"></div>
+</main>
+
+<!-- ============================== 부스 상세 시트 ============================== -->
+<section id="boothSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-label="게임 상세">
+  <div class="sheet-card">
+    <div class="sheet-scroll" id="sheetScroll">
+      <div class="sheet-cover">
+        <img id="sheetCoverImg" src="" alt="">
+        <button class="icon-btn sheet-close" data-close="sheet" type="button" aria-label="닫기">✕</button>
+        <div class="sheet-cover-fade"></div>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-pills" id="sheetPills"></div>
+        <h2 id="sheetTitle"></h2>
+        <p class="sheet-tagline" id="sheetTagline"></p>
+        <div class="rating-row">
+          <span class="stars" id="sheetStars">★★★★★</span>
+          <b id="sheetRating">0.0</b>
+          <span class="muted" id="sheetCount"></span>
+          <span class="dot">·</span>
+          <span class="muted" id="sheetPlays"></span>
+        </div>
+        <div class="sheet-desc" id="sheetDesc"></div>
+        <div class="sheet-section-title">태그 반응</div>
+        <div class="reactions" id="sheetReactions"></div>
+        <dl class="sheet-meta" id="sheetMeta"></dl>
+        <div class="sheet-actions">
+          <button class="btn btn-play" id="sheetPlay" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.2 16 10 6 15.8z" fill="currentColor"/></svg>
+            바로 플레이
+          </button>
+          <a class="btn btn-ghost" id="sheetNewTab" href="#" target="_blank" rel="noopener">새 탭에서 열기 ↗</a>
+        </div>
+        <div class="sheet-section-title">한줄평</div>
+        <div class="sheet-reviews" id="sheetReviews"></div>
+        <form class="review-form" id="reviewForm">
+          <div class="review-form-row">
+            <span class="review-form-label">별점</span>
+            <span class="review-stars" id="reviewStars"></span>
+            <span class="muted">(필수 · 24시간에 한 번 수정할 수 있어요)</span>
+          </div>
+          <div class="review-tags" id="reviewTags"></div>
+          <div class="review-input-row">
+            <input id="reviewComment" type="text" maxlength="60" placeholder="한줄평 한마디 (선택 · 60자)" autocomplete="off">
+            <span class="count" id="reviewCount">0/60</span>
+          </div>
+          <div class="review-actions">
+            <button class="btn btn-soft" type="submit">한마디 남기기</button>
+            <button class="btn-link" id="sheetReport" type="button">신고하기</button>
+          </div>
+        </form>
+        <p class="sheet-note">별점·한줄평은 익명 기기 기준으로 저장돼요(프로토타입에서는 이 브라우저에만).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 광장 게시판 모달 ============================== -->
+<section id="boardModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="광장 게시판">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>광장 게시판</h2>
+      <button class="icon-btn" data-close="board" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="boardBody"></div>
+  </div>
+</section>
+
+<!-- ============================== 투고 폼 모달 ============================== -->
+<section id="submitModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="게임 올리기">
+  <div class="modal-card modal-card-wide">
+    <div class="modal-head">
+      <div>
+        <h2>게임 올리기</h2>
+        <p class="modal-sub">AI로 만든 게임을 광장 부스로 — 자동 QA와 사람 심사를 거쳐 입점해요</p>
+      </div>
+      <button class="icon-btn" data-close="submit" type="button" aria-label="닫기">✕</button>
+    </div>
+    <form id="submitForm" class="modal-body submit-form" novalidate>
+      <div id="sFormResult" class="form-result" hidden></div>
+      <div id="sFormError" class="form-error" hidden></div>
+
+      <div class="draft-bar">
+        <span id="sDraftInfo">아직 저장된 초안이 없어요</span>
+        <span class="draft-actions">
+          <button type="button" class="btn-link" id="sDraftSave">임시 저장</button>
+          <button type="button" class="btn-link" id="sDraftClear">초안 비우기</button>
+        </span>
+      </div>
+
+      <fieldset class="fset">
+        <legend>기본 정보</legend>
+        <div class="field">
+          <label for="sTitle">제목 <em>*</em> <span class="count" id="sTitleCount">0/40</span></label>
+          <input id="sTitle" type="text" maxlength="40" placeholder="예: 별님 도넛 가게" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="sSlug">슬러그 <em>*</em> <button type="button" class="btn-link" id="sSlugAuto">제목에서 만들기</button></label>
+          <input id="sSlug" type="text" maxlength="30" placeholder="my-game" autocomplete="off" spellcheck="false">
+          <p class="hint">영문 소문자·숫자·하이픈 2~30자 · 주소는 /dd-games/?booth=&lt;슬러그&gt;</p>
+        </div>
+        <div class="field">
+          <label for="sTagline">한 줄 소개 <em>*</em> <span class="count" id="sTaglineCount">0/80</span></label>
+          <input id="sTagline" type="text" maxlength="80" placeholder="목록과 부스 말풍선에 보여요 (2~80자, 주소 금지)" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="sDesc">상세 설명 <em>*</em> <span class="count" id="sDescCount">0/2000</span></label>
+          <textarea id="sDesc" rows="4" maxlength="2000" placeholder="어떤 게임인지, 무엇이 재미있는지 50자 이상 적어 주세요"></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="sGenre">장르 <em>*</em></label>
+            <select id="sGenre"></select>
+          </div>
+          <div class="field">
+            <label for="sTags">태그 <em>*</em></label>
+            <input id="sTags" type="text" placeholder="한판승부, 타이밍 (1~5개, 쉼표로 구분)" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label for="sControls">조작법 <em>*</em> <span class="count" id="sControlsCount">0/200</span></label>
+          <input id="sControls" type="text" maxlength="200" placeholder="예: 탭으로 점프, 길게 눌러 차지" autocomplete="off">
+        </div>
+      </fieldset>
+
+      <fieldset class="fset">
+        <legend>플레이 방식</legend>
+        <div class="radio-row">
+          <label class="chk"><input type="radio" name="sHost" value="external" checked> 외부 URL</label>
+          <label class="chk"><input type="radio" name="sHost" value="snapshot"> 파일 업로드 (단일 HTML · zip)</label>
+        </div>
+        <div class="field" id="sUrlRow">
+          <label for="sUrl">플레이 URL <em>*</em></label>
+          <input id="sUrl" type="url" inputmode="url" placeholder="https://..." autocomplete="off" spellcheck="false">
+          <p class="hint">https:// 만 · 로컬·IP·사설 주소 금지</p>
+        </div>
+        <div class="field" id="sFileRow" hidden>
+          <label for="sFile">게임 파일 <em>*</em></label>
+          <label class="file-btn">
+            <input id="sFile" type="file" accept=".html,.htm,.zip,text/html,application/zip">
+            <span>파일 선택</span>
+          </label>
+          <p class="hint">단일 index.html ≤ 2MB 또는 zip ≤ 20MB (루트에 index.html · 서버 코드·node_modules 금지) · <span id="sFileState">선택 안 됨</span></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="fset">
+        <legend>커버 이미지 3종 <em>*</em></legend>
+        <p class="hint">PNG/JPG/WebP · 각 500KB 이하 · 250px로 줄여도 제목·주요 오브젝트가 보여야 해요</p>
+        <div class="cover-grid">
+          <div class="field cov-field">
+            <label for="cLand">가로 1280×720 <em>*</em></label>
+            <label class="file-btn"><input id="cLand" type="file" accept="image/png,image/jpeg,image/webp"><span>선택</span></label>
+            <span class="cov-state" id="cLandState">선택 안 됨</span>
+          </div>
+          <div class="field cov-field">
+            <label for="cSquare">정사각 1024×1024 <em>*</em></label>
+            <label class="file-btn"><input id="cSquare" type="file" accept="image/png,image/jpeg,image/webp"><span>선택</span></label>
+            <span class="cov-state" id="cSquareState">선택 안 됨</span>
+          </div>
+          <div class="field cov-field">
+            <label for="cPortrait">세로 1080×1620 <em>*</em></label>
+            <label class="file-btn"><input id="cPortrait" type="file" accept="image/png,image/jpeg,image/webp"><span>선택</span></label>
+            <span class="cov-state" id="cPortraitState">선택 안 됨</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="fset">
+        <legend>제작 정보</legend>
+        <div class="field">
+          <label>AI 도구 태그 <em>*</em> <span class="muted">— 정직하게 표기해요 (허위 시 반려)</span></label>
+          <div class="chk-grid" id="sAiList"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="sCreator">제작자 표시명 <em>*</em></label>
+            <input id="sCreator" type="text" maxlength="24" placeholder="닉네임·스튜디오명 (1~24자)" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="sEmail">연락 이메일 <span class="muted">(선택)</span></label>
+            <input id="sEmail" type="email" placeholder="심사 결과 통보에만 사용 · 비공개 · 90일 후 파기" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label>연령 등급 <em>*</em></label>
+          <div class="radio-row">
+            <label class="chk"><input type="radio" name="sAge" value="all" checked> 전체이용가</label>
+            <label class="chk"><input type="radio" name="sAge" value="12"> 12세 이상</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="fset">
+        <legend>저작권·규정 확인 <em>*</em> (5가지 모두 체크)</legend>
+        <div class="chk-col" id="sRightList"></div>
+      </fieldset>
+
+      <fieldset class="fset fset-consent">
+        <legend>리뷰 쇼츠 제작·게재 동의 <span class="muted">(선택 · 권장)</span></legend>
+        <label class="chk chk-row"><input type="checkbox" id="sReviewConsent"> <span>승인 시 자동 QA가 녹화한 실플레이 클립·스크린샷·QA 점수·한줄평을 <b>로댕동</b> 유튜브 쇼츠/티스토리·DD 게임즈 광장에 리뷰용으로 제작·게재하는 것에 동의합니다.</span></label>
+        <p class="hint">동의한 게임만 자동 QA가 15~30초 실플레이 클립을 녹화해요(QA-11). 미동의도 입점은 가능하지만 리뷰·클립 녹화는 제외돼요. 동의는 상태 페이지에서 언제든 철회할 수 있어요.</p>
+      </fieldset>
+
+      <div class="qa-note">
+        <strong>자동 QA 안내</strong>
+        <span>제출하면 ① 모바일 390×844 부팅 ② 콘솔 에러 0 ③ 첫 로딩 용량·시간 ④ 외부 요청·트래커 ⑤ 팝업·이탈 시도 ⑥ iframe sandbox 호환을 자동 점검하고 0~100점 QA 점수 카드를 만들어요. 하드 실패는 보완 요청, 통과하면 사람 심사 후 광장 부스로 입점해요.</span>
+      </div>
+
+      <div class="submit-footer">
+        <span class="muted">제출물의 권리·책임은 제작자에게 있어요 · 무료·비독점</span>
+        <button class="btn btn-primary" id="sSubmit" type="submit">제출하기</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ============================== 플레이 오버레이 ============================== -->
+<section id="playOverlay" class="play-overlay" hidden role="dialog" aria-modal="true" aria-label="게임 플레이">
+  <div class="play-bar">
+    <button class="btn btn-ghost btn-sm" id="playBack" type="button">← 광장으로</button>
+    <span class="play-title" id="playTitle"></span>
+    <span class="play-rating" id="playRating"></span>
+    <a class="btn-ghost btn-sm play-newtab" id="playNewTab" href="#" target="_blank" rel="noopener">새 탭 ↗</a>
+    <button class="btn btn-soft btn-sm" id="playNext" type="button">다음 게임 ▶</button>
+  </div>
+  <div class="play-stage">
+    <div class="play-loading" id="playLoading">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>불러오는 중…</span>
+      <button class="btn-link" id="playCancel" type="button">취소</button>
+      <p class="play-slow">로딩이 길어지면 새 탭에서 열어 보세요.</p>
+    </div>
+    <iframe id="playFrame" title="게임 플레이" sandbox="allow-scripts allow-pointer-lock allow-forms" allow="autoplay; fullscreen; gamepad" referrerpolicy="no-referrer"></iframe>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>
