@@ -40,7 +40,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#79c7e8;font-family:"T
 #hint{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);background:rgba(23,50,74,.78);color:#fff;border-radius:999px;padding:9px 18px;font-weight:800;font-size:clamp(13px,2.4vw,17px);transition:opacity .5s;white-space:nowrap}
 #combo{left:12px;top:calc(env(safe-area-inset-top,0px) + 128px);transform:scale(.8);background:linear-gradient(180deg,#ff9f1c,#ff5d73);color:#fff;border:3px solid #17324a;border-radius:999px;padding:5px 18px;font-weight:1000;font-size:clamp(16px,3vw,24px);box-shadow:0 4px 0 rgba(23,50,74,.4);opacity:0;transition:opacity .25s,transform .18s cubic-bezier(.2,1.6,.3,1);text-shadow:0 2px 0 rgba(23,50,74,.45)}
 #combo.show{opacity:1;transform:scale(1)}
-@media (max-width:560px){#combo{top:calc(env(safe-area-inset-top,0px) + 208px);font-size:15px;padding:6px 12px}}
+@media (max-width:560px){#combo{top:calc(env(safe-area-inset-top,0px) + 208px);font-size:15px;padding:6px 12px;transform-origin:left center}}
 #banner{left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);text-align:center;font-weight:1000;font-size:clamp(26px,5.5vw,54px);white-space:nowrap;pointer-events:none;color:#fff;text-shadow:0 4px 0 #17324a,0 8px 24px rgba(0,0,0,.35);opacity:0;letter-spacing:.01em}
 #banner small{display:block;font-size:clamp(14px,3vw,22px);text-shadow:0 2px 0 #17324a}
 #banner.show{animation:bannerpop 2.2s cubic-bezier(.2,1.4,.3,1) forwards}
@@ -87,7 +87,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#79c7e8;font-family:"T
 .day b{display:block;font-size:17px}
 .rankbar{height:16px;background:#e9dfc9;border:2px solid #17324a;border-radius:999px;overflow:hidden}
 .rankbar i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#37c8e0)}
-@media (max-width:560px){#leftbox .pill{font-size:12px;padding:4px 9px}.boost{width:56px;height:56px}#hpwrap{width:96px}#topbar{top:calc(env(safe-area-inset-top,0px) + 118px)}#banner{top:42%}#hint{bottom:calc(env(safe-area-inset-bottom,0px) + 104px);left:12px;transform:none;font-size:12px}}
+@media (max-width:560px){#leftbox .pill{font-size:12px;padding:4px 9px}.boost{width:56px;height:56px}#hpwrap{width:96px}#topbar{top:calc(env(safe-area-inset-top,0px) + 118px)}#banner{top:42%}
+ /* hint and toast sit above the boost column (it ends ~198px up), one above the other */
+ #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 214px);left:12px;right:96px;transform:none;font-size:12px;white-space:normal;text-align:center}
+ #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 280px);left:12px;right:12px;width:fit-content;max-width:none;margin:0 auto;transform:translateY(16px)}
+ #toast.show{transform:translateY(0)}
+ /* keep the title splash clear of the raised hint */
+ #splash{top:calc(100% - 340px)}}
 </style>
 </head>
 <body>
@@ -189,7 +195,7 @@ const KINDS={
  cow:[17,23,4,"farm"],tree:[15,22,3,"nature"],tractor:[24,32,8,"vehicle"],barn:[38,52,20,"building"],
  crate:[10,15,1,"stuff"],car:[22,30,7,"vehicle"],house:[36,50,18,"building"],bus:[34,44,14,"vehicle"],
  shop:[44,60,26,"building"],tower:[58,80,45,"building"],skyscraper:[82,115,90,"building"],
- landmark:[95,130,130,"building"],satellite:[40,55,30,"space"],rocket:[85,120,110,"space"],crystal:[16,24,12,"space"],
+ landmark:[95,130,130,"building"],satellite:[40,55,48,"space"],rocket:[85,120,150,"space"],crystal:[16,24,20,"space"],
  golden:[15,20,25,"golden"],
 };
 const ZONE_POOL=[
@@ -278,12 +284,14 @@ function levelFor(mass){return 1+Math.floor(Math.pow(mass/26,1/2.0))}
 function massForLevel(l){return 26*Math.pow(l-1,2.0)}
 function radiusFor(mass){return 33+Math.pow(mass,.44)*2.45}
 function zoneFor(level){return Math.min(4,Math.floor((level-1)/4))}
+/* lowest mass a hit or drain can leave: just inside the current zone's first level */
+function zoneFloor(){return massForLevel(player.zone*4+1)+1}
 function newPlayer(){return{x:0,y:0,vx:0,vy:0,mass:0,hp:100,invuln:0,pop:0,tilt:0,level:1,zone:0}}
 function resetRun(restore){
  player=newPlayer();objects=[];rivals=[];particles=[];floaters=[];bolts=[];threats=[];
  runStats={eaten:0,rivals:0,goals:0,time:0,maxMass:0,golden:0};
  boosts={magnet:1,speed:0,mega:0};activeBoost={magnet:0,speed:0,mega:0};
- eventTimer=16;killStreak=0;combo=0;comboTimer=0;shake=0;shockwaves=[];
+ eventTimer=16;killStreak=0;combo=0;comboTimer=0;shake=0;shockwaves=[];updateCombo();
  if(restore){
   try{const s=JSON.parse(localStorage.getItem('ufofeast-run')||'null');
    if(s&&s.mass>0){player.mass=s.mass;player.x=s.x||0;player.y=s.y||0;runStats=s.stats||runStats;boosts=s.boosts||boosts;
@@ -327,11 +335,14 @@ function spawnObject(initial,forceKind,fx,fy){
  objects.push({kind,x,y,r:rr(k[0],k[1])*sc,mass:k[2]*sc,cat:k[3],rot:rr(0,6.28),hue:rr(0,1),
   state:"idle",lift:0,wob:rr(0,6.28),golden:kind==="golden"});
 }
-function zoneScale(){return 0.88+player.zone*0.17+Math.max(0,player.level-17)*0.03}
+function zoneScale(){return 0.88+player.zone*0.17+Math.min(8,Math.max(0,player.level-17))*0.03}
+const RIVAL_NAMES=["Zorp","Blip","Nova","Gloop","Vex","Momo","Kira","Ozzy"];
 function spawnRival(){
+ /* no two live rivals share a name; with all eight in the sky, none is added */
+ const free=RIVAL_NAMES.filter(n=>!rivals.some(r=>!r.done&&r.name===n));
+ if(!free.length)return;
  const ang=rr(0,6.28),d=rr(950,1250);
- const names=["Zorp","Blip","Nova","Gloop","Vex","Momo","Kira","Ozzy"];
- rivals.push({name:pick(names),x:player.x+Math.cos(ang)*d,y:player.y+Math.sin(ang)*d,vx:0,vy:0,
+ rivals.push({name:pick(free),x:player.x+Math.cos(ang)*d,y:player.y+Math.sin(ang)*d,vx:0,vy:0,
   mass:Math.min(player.mass*rr(.55,1.25)+rr(10,70),player.mass+240),pop:0,tilt:0,hue:rr(0,1),think:rr(0,1),tx:0,ty:0,invuln:2});
 }
 function spawnThreat(){
@@ -342,15 +353,41 @@ function spawnThreat(){
 /* ---------- goals & events ---------- */
 const GOAL_POOL=[
  {cat:"farm",label:"farm friends & crops"},{cat:"vehicle",label:"vehicles"},{cat:"building",label:"buildings"},
- {cat:"nature",label:"trees"},{cat:"any",label:"things"},{cat:"rival",label:"rival UFOs"},
+ {cat:"nature",label:"trees"},{cat:"stuff",label:"crates"},{cat:"space",label:"space tech"},
+ {cat:"any",label:"things"},{cat:"rival",label:"rival UFOs"},
 ];
+/* a category is offered only if this zone spawns a kind of it that fits the beam now */
+function zoneHasCat(cat){
+ const R=radiusFor(player.mass);
+ return cat==="any"||ZONE_POOL[player.zone].some(k=>KINDS[k][3]===cat&&KINDS[k][0]*zoneScale()<=R*.98);
+}
+/* .85 is inside both the eat rule (R > rival*1.12) and the autopilot's prey range */
+function edibleRival(r){return !r.done&&radiusFor(r.mass)<radiusFor(player.mass)*.85}
+/* keep a rival goal completable: if every prey-sized saucer is gone, send a small one */
+let preyCool=0;
+function ensurePrey(dt){
+ preyCool-=dt;
+ if(!goal||goal.cat!=="rival"||preyCool>0||rivals.some(edibleRival))return;
+ preyCool=6;
+ const R=radiusFor(player.mass),away=r=>Math.hypot(r.x-player.x,r.y-player.y);
+ const old=rivals.filter(r=>away(r)>900).sort((a,b)=>away(b)-away(a))[0];
+ if(old)rivals.splice(rivals.indexOf(old),1);
+ const n=rivals.length;spawnRival();
+ if(rivals.length>n)rivals[n].mass=Math.max(18,Math.pow(Math.max(0,R*.72-33)/2.45,1/.44));
+}
+/* the zone changed under a goal it can no longer feed: carry the count over to "things" */
+function retargetGoal(){
+ if(!goal||goal.cat==="any"||goal.cat==="rival"||ZONE_POOL[player.zone].some(k=>KINDS[k][3]===goal.cat))return;
+ goal.cat="any";goal.label="things";
+ $('goaltext').textContent=`Beam up ${goal.label} — ${goal.prog}/${goal.goal}`;
+}
 function nextGoal(first){
  let g;
  if(first&&player.mass<50)g={cat:"any",label:"things",goal:8};
  else{
-  const pool=GOAL_POOL.filter(p=>player.zone>0||p.cat!=="building");
+  const pool=GOAL_POOL.filter(p=>p.cat==="rival"?runStats.time>30&&rivals.some(edibleRival):zoneHasCat(p.cat));
   const p=pick(pool);
-  const base=p.cat==="rival"?1:p.cat==="building"?4:p.cat==="vehicle"?7:10;
+  const base=p.cat==="rival"?1:p.cat==="building"?4:p.cat==="vehicle"||p.cat==="stuff"?7:10;
   g={cat:p.cat,label:p.label,goal:Math.round(base*(1+player.level*0.12))};
  }
  goal={...g,prog:0};
@@ -475,7 +512,8 @@ function inputVector(){
 function autopilot(){
  const R=radiusFor(player.mass);
  let best=null,bs=1e18;
- for(const o of objects){
+ const hunt=goal&&goal.cat==="rival"&&rivals.some(edibleRival); /* open rival goal: go for prey */
+ for(const o of hunt?[]:objects){
   if(o.state!=="idle"||o.r>R*0.95)continue;
   const d=Math.hypot(o.x-player.x,o.y-player.y)-o.mass*4;
   if(d<bs){bs=d;best=o}
@@ -509,9 +547,11 @@ function burst(x,y,n,color,big){
 }
 function shockwave(x,y,color,max){shockwaves.push({x,y,t:0,color:color||"#b8f3ff",max:max||260})}
 function addShake(v){shake=Math.min(22,shake+v)}
-function floater(x,y,text,color,scale){floaters.push({x,y,text,color:color||"#fff",t:0,s:scale||1})}
+function floater(x,y,text,color,scale){if(floaters.length<6)floaters.push({x,y,text,color:color||"#fff",t:0,s:scale||1})}
+let comboShown={}; /* COMBO banners already fired in this streak */
 function updateCombo(){
  const c=$('combo');
+ if(!combo)comboShown={};
  if(combo>=3){c.textContent="🔥 COMBO ×"+combo+(combo>=30?" MAX":"");c.classList.add('show');
   c.style.transform=`scale(${1+Math.min(combo,30)*.008})`}
  else c.classList.remove('show');
@@ -614,10 +654,10 @@ function update(dt){
   r.beamTug=Math.max(0,(r.beamTug||0)-dt*2);
   if(pd<Math.max(R,rR)*1.55&&r.invuln<=0&&player.invuln<=0){
    r.beamTug=Math.min(1,(r.beamTug||0)+dt*2.2);
-   if(R>rR*1.05){const drain=r.mass*dt*.22;r.mass=Math.max(18,r.mass-drain);player.mass+=drain*.55;
+   if(R>rR*1.05){const drain=r.mass*dt*.22;r.mass=Math.max(18,r.mass-drain);player.mass+=drain*.55*14/(14+Math.sqrt(player.mass));
     r.x+=(player.x-r.x)*dt*.55;r.y+=(player.y-r.y)*dt*.55;
     if(rnd()<dt*8)floater(r.x,r.y,"DRAINING "+r.name,"#7be495",1.15);}
-   else if(rR>R*1.05&&activeBoost.speed<=0){const drain=player.mass*dt*.16;player.mass=Math.max(24,player.mass-drain);r.mass+=drain*.5;
+   else if(rR>R*1.05&&activeBoost.speed<=0){const drain=player.mass*dt*.16;player.mass=Math.max(24,zoneFloor(),player.mass-drain);r.mass+=drain*.5;
     player.x+=(r.x-player.x)*dt*.38;player.y+=(r.y-player.y)*dt*.38;addShake(dt*7);
     if(rnd()<dt*6)banner("⚠ "+r.name.toUpperCase()+" IS DRAINING YOU!","Turbo away, eat, then come back bigger!");}
   }
@@ -629,7 +669,7 @@ function update(dt){
     gainMass(r.mass*(r.nemesis?.55:.3),null);if(r.nemesis)banner("👑 REVENGE!","Nemesis saucer devoured — bonus mass!");goalTick("rival");missionTick("rival");sfx('kill');
     burst(r.x,r.y,52,"#37c8e0",true);shockwave(r.x,r.y,"#37c8e0",340);addShake(9);freeze=.09;meta.xp+=25;
    }else if(rR>R*1.12&&player.invuln<=0){
-    player.mass*=.5;player.hp-=16;r.nemesis=true;player.invuln=4;killStreak=0;
+    player.mass=Math.max(player.mass*.5,zoneFloor());player.hp-=16;r.nemesis=true;player.invuln=4;killStreak=0;
     banner("💥 BEAMED BY "+r.name.toUpperCase()+"!","You lost half your mass — grow back!");
     sfx('hurt');burst(player.x,player.y,44,"#ff5d73",true);addShake(14);freeze=.12;combo=0;updateCombo();
     player.level=levelFor(player.mass);player.zone=zoneFor(player.level);
@@ -639,6 +679,7 @@ function update(dt){
  }
  rivals=rivals.filter(r=>!r.done&&Math.hypot(r.x-player.x,r.y-player.y)<3200);
  while(rivals.length<4)spawnRival();
+ ensurePrey(dt);
  /* threats */
  for(const t of threats){
   const d=Math.hypot(player.x-t.x,player.y-t.y);
@@ -678,16 +719,15 @@ function update(dt){
  if(eatenNow)updateHUD();
 }
 function gainMass(m,o){
- if(o){combo=Math.min(combo+1,30);comboTimer=.78;updateCombo();
-  if(combo===12||combo===30)banner("🔥 COMBO ×"+combo,"Keep the beam fed!");
+ if(o){combo=Math.min(combo+1,30);comboTimer=1.1;updateCombo();
+  if((combo===12||combo===30)&&!comboShown[combo]){comboShown[combo]=true;banner("🔥 COMBO ×"+combo,"Keep the beam fed!")}
  }
- m*=14/(14+Math.sqrt(player.mass))*(1+Math.min(combo,25)*.012);
+ const damp=14/(14+Math.sqrt(player.mass));m*=(o?Math.max(.25,damp):damp)*(1+Math.min(combo,25)*.012);
  player.mass+=m;player.pop=1;runStats.maxMass=Math.max(runStats.maxMass,player.mass);
  if(o){
   runStats.eaten++;meta.totalEaten++;meta.xp+=1;
   const big=o.r>radiusFor(player.mass)*.55;
-  if(big||o.golden||floaters.length<9)
-   floater(o.x,o.y,"+"+Math.max(1,Math.round(m)),
+  floater(o.x,o.y,"+"+Math.max(1,Math.round(m)),
     o.golden?"#ffd93d":combo>=12?"#ffb84d":"#ffffff",big?1.7:1+Math.min(combo,20)*.015);
   burst(o.x,o.y,o.golden?30:big?26:11,o.golden?"#ffd93d":"#b8f3ff",big);
   if(big){addShake(5);shockwave(o.x,o.y,"#b8f3ff",220)}
@@ -704,7 +744,7 @@ function gainMass(m,o){
   player.level=nl;player.hp=clamp(player.hp+22,0,100);
   const nz=zoneFor(nl);
   if(nz>player.zone){
-   player.zone=nz;meta.maxZone=Math.max(meta.maxZone,nz);
+   player.zone=nz;meta.maxZone=Math.max(meta.maxZone,nz);retargetGoal();
    banner(ZONES[nz].name,"New zone — bigger things to beam!");
    for(let i=0;i<50;i++)spawnObject(false);
    cgCall('happytime');
@@ -1017,13 +1057,17 @@ function drawProc(o,r){
  ctx.drawImage(s.c,s.x*k,s.y*k,s.w*k,s.h*k);
  if(o.kind==="satellite")ell(0,-r*2.28,r*.11,r*.11,(time*2+o.wob)%2<1?"#ff5d73":"#ffd93d",OUT,1.2);
 }
+/* phones: no building or rocket is drawn taller than 48% of the screen.
+   perR = art height per unit of r; drawing only, collision radius is unchanged. */
+const TALL={house:1,barn:1,shop:1,tower:1,skyscraper:1,landmark:1,rocket:1};
+function capTall(kind,r,perR){return TALL[kind]&&Math.min(W,H)<=560?Math.min(r,H*.48/perR):r}
 function drawObject(o){
  const lift=o.state==="lift"?easeOut(o.lift):0;
  const h=lift*215;
  const p=proj(o.x,o.y,h);
  const z=cam.z,sc=(1-lift*.42);
  if(p.x<-260||p.x>W+260||p.y<-320||p.y>H+320)return;
- const r=o.r*z*sc*ART;
+ let r=o.r*z*sc*ART;
  const sp=proj(o.x,o.y,0);
  const useSprite=atlasReady&&SPRITE_KINDS[o.kind];
  const pg=PROC_GROUND[o.kind]||[.8,2];
@@ -1032,10 +1076,11 @@ function drawObject(o){
   const vars=SPRITE_KINDS[o.kind];
   const name=vars[Math.min(vars.length-1,(o.hue*vars.length)|0)];
   sm=SPRITE_META[name];
+  r=capTall(o.kind,r,(SPRITE_W[o.kind]||3)*sm[3]/sm[2]);
   sw=r*(SPRITE_W[o.kind]||3);shh=sw*sm[3]/sm[2];
   const g=SPRITE_GROUND[o.kind]||[.12,.45];
   anchor=sw*g[0];shadowRx=sw*g[1];
- }
+ }else if(o.kind==="rocket"){r=capTall(o.kind,r,PROC_GROUND.rocket[1]+PROC_BOX.rocket[2]);shadowRx=r*pg[0]}
  const shScale=1-lift*.35,shAlpha=1-lift*.72;
  ell(sp.x,sp.y,shadowRx*shScale,shadowRx*.5*shScale,SHADOW_RGBA+(SHADOW_A*shAlpha)+")");
  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(o.state==="lift"?Math.sin(o.rot)*.55:(o.cat==="farm"?Math.sin(time*1.3+o.wob)*.02:0));
@@ -1267,7 +1312,8 @@ function drawUFO(x,y,R,skin,tilt,pop,isPlayer,name,rel,phase){
  /* drawn once, by the beam pass, so the saucer pass never shades its own beam */
  if(phase!=="saucer")ell(p.x,p.y,R*z*1.1,R*z*.54,"rgba(18,46,28,.29)");
  const topY=p.y-hover,bottomY=p.y;
- if(phase!=="saucer"){
+ /* "solo": a saucer with its beam off still draws its own ground shadow above */
+ if(phase!=="saucer"&&phase!=="solo"){
  /* beam: outer glow + core + light pool */
  let grad=ctx.createLinearGradient(0,topY,0,bottomY);
  grad.addColorStop(0,skin.beam+"0.62)");grad.addColorStop(1,skin.beam+"0.30)");
@@ -1492,8 +1538,11 @@ function draw(){
   const rel=rR>R*1.12?"big":R>rR*1.12?"small":"even";
   const hueCols=["#ffb6c9","#a8e6ff","#d6ffb8","#ffe3a8","#e3c8ff"];
   const rskin={body:hueCols[(r.hue*5)|0],trim:"#ff5d73",beam:rel==="big"?"rgba(255,110,130,":"rgba(190,160,255,"};
-  drawables.push({s:r.x+r.y-.01,f:()=>drawUFO(r.x,r.y,rR,rskin,r.tilt,r.pop,false,null,rel,"beam")});
-  drawables.push({s:r.x+r.y+.01,f:()=>drawUFO(r.x,r.y,rR,rskin,r.tilt,r.pop,false,COVER?null:r.name,rel,"saucer")});
+  /* beam only while tugging or hunting the player */
+  const beaming=COVER||(r.beamTug||0)>.05||
+   rR>radiusFor(player.mass)*1.12&&Math.hypot(player.x-r.x,player.y-r.y)<820;
+  if(beaming)drawables.push({s:r.x+r.y-.01,f:()=>drawUFO(r.x,r.y,rR,rskin,r.tilt,r.pop,false,null,rel,"beam")});
+  drawables.push({s:r.x+r.y+.01,f:()=>drawUFO(r.x,r.y,rR,rskin,r.tilt,r.pop,false,COVER?null:r.name,rel,beaming?"saucer":"solo")});
  }
  drawables.push({s:player.x+player.y-.01,f:()=>drawUFO(player.x,player.y,R,curSkin(),player.tilt,player.pop,true,null,null,"beam")});
  drawables.push({s:player.x+player.y+.01,f:()=>{
@@ -1551,8 +1600,9 @@ function draw(){
  ctx.globalAlpha=1;
  /* off-screen rival arrows */
  if(!COVER){
- const pR=radiusFor(player.mass);
- for(const r of rivals){
+ const pR=radiusFor(player.mass),labels=[];
+ /* biggest threats first; each label takes a free slot near its arrow or is dropped */
+ for(const r of [...rivals].sort((a,b)=>b.mass-a.mass)){
   const p=proj(r.x,r.y,80);
   if(p.x>40&&p.x<W-40&&p.y>40&&p.y<H-40)continue;
   const rR=radiusFor(r.mass),big=rR>pR*1.12;
@@ -1562,7 +1612,9 @@ function draw(){
   poly([{x:18,y:0},{x:-10,y:-11},{x:-10,y:11}],big?"#ff5d73":"#37e0a0");
   ctx.restore();
   ctx.font="900 12px Trebuchet MS";ctx.fillStyle=big?"#ff5d73":"#1d7a4c";ctx.textAlign="center";
-  ctx.fillText(r.name,ax,ay+26);
+  const hw=ctx.measureText(r.name).width/2+3,lx=clamp(ax,hw+2,W-hw-2);
+  const dy=[26,-18,40,-32].find(d=>labels.every(l=>Math.abs(l.x-lx)>=l.hw+hw||Math.abs(l.y-ay-d)>=14));
+  if(dy!==undefined){labels.push({x:lx,y:ay+dy,hw});ctx.fillText(r.name,lx,ay+dy)}
  }
  }
  /* vignette + top light */
