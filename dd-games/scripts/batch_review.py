@@ -120,6 +120,9 @@ def load_state(path):
 
 
 def save_state(st, path):
+    d = os.path.dirname(str(path))
+    if d:
+        os.makedirs(d, exist_ok=True)
     tmp = str(path) + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(st, f, ensure_ascii=False, indent=1)
@@ -839,6 +842,8 @@ def cmd_run(args):
     else:
         print('STATUS: COMPLETE')
     if args.json_out:
+        d = os.path.dirname(os.path.abspath(args.json_out))
+        os.makedirs(d, exist_ok=True)
         with open(args.json_out, 'w', encoding='utf-8') as f:
             json.dump(summary, f, ensure_ascii=False, indent=1)
     return 0

@@ -555,7 +555,17 @@ function buildTier2(t2: Tier2Report, pl: SubmissionPayload): HTMLElement | null 
   foot.append(el('span', 'tier2-ai', `AI 사용 감점 0점 · 메이커 뱃지: ${tools.map((t) => AI_TOOLS[t] || t).join(', ') || '직접 제작'}`));
   if (t2.evidence && (t2.evidence.played_in_browser !== undefined || t2.evidence.notes)) {
     const ev = t2.evidence.played_in_browser ? '브라우저 실플레이 확인' : '브라우저 실플레이 미확인(소스·화면 분석)';
-    foot.append(el('span', 'tier2-ev', ev + (t2.evidence.notes ? ' · ' + t2.evidence.notes : '')));
+    if (t2.evidence.notes) {
+      const det = el('details', 'tier2-evidence');
+      det.append(el('summary', '', `검증 근거 · ${ev}`));
+      det.append(el('p', '', t2.evidence.notes));
+      if (Array.isArray(t2.evidence.devices) && t2.evidence.devices.length) {
+        det.append(el('p', 'tier2-devices', '확인 화면: ' + t2.evidence.devices.join(' · ')));
+      }
+      foot.append(det);
+    } else {
+      foot.append(el('span', 'tier2-ev', ev));
+    }
   }
   box.append(foot);
   return box;

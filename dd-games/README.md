@@ -111,7 +111,18 @@ scripts/process_crt_posters.py 가로 커버(assets/covers) → CRT 비율 무�
 scripts/process_logo.py     로고 B안(뱅갈 네이비) → 마크·파비콘·앱아이콘·OG
 supabase/                   실적용 스키마 010_dd_pipeline.sql (001/002 는 미적용 프로토타입안 기록)
 scripts/auto_qa.py          자동 QA 러너 (Playwright 실측 → 점수·JSON·SQL·RPC)
+scripts/review_rubric_v1.md 2차 ai_gw 심층 심사 기준 v1.0 (100점 6항목·레드플래그 3종·muse_memo·보안 격리)
+scripts/batch_review.py     일일 배치 심사 러너 (pending → 1차 auto_qa → 통과 건만 2차 ai_gw → dd_qa_runs report_json stage=batch_v1·tier2)
 ```
+
+## 일일 배치 심사 (매일 02:00 KST · 하루 최대 5건 · 확정 2027-01-02 21:22)
+
+- 스케줄 정의: `scheduled-actions/⚖️-dd-게임즈-일일-배치-심사/action.md` (등록은 메인 에이전트).
+- 흐름: `pending` → `auto_qa.py` 실측(실패는 AI 토큰 0으로 바로 `qa_failed`) → 통과 건만 `ai_gw` 잡 1건(게임 1건) 제출 → 결과 JSON을 `dd_qa_runs.report_json`(`stage:'batch_v1'`, `tier2:{ total, scores, red_flags, verdict, reason, muse_memo, similar_games }`)에 적재. **최종 승인/반려는 하지 않는다 — MH가 `#admin`에서 직접.**
+- 환경: `SUPABASE_DD_SECRET_KEY`(vault) · `AI_GW_TOKEN`(vault) · `AI_GW_URL`(Gmail `[ai_gw] 새 접속 주소` 최신 메일의 터널 주소).
+- 재개 가능: 잡 상태는 `.batch_review_state.json`(gitignore)에 저장 — `--max-wait 240` 호출을 반복하면 같은 잡을 다시 제출하지 않고 이어서 폴링한다.
+- `python3 scripts/batch_review.py --dry-run --limit 5` (대기열·프롬프트만) / `--dry-run --mock-result <파일>`(모의 응답 파싱 테스트).
+- `#admin` 카드: `report_json.tier2` 가 있으면 6항목 점수표 · 레드플래그 · 종합 의견 · 유사도·차별점 · `뮤즈용 보너스 메모`(한 줄 훅 + 추천 장면 타임스탬프)를 표시. AI 사용 감점 0(메이커 뱃지).
 
 ## 빌드 · 아트
 
@@ -131,7 +142,7 @@ python3 scripts/process_crt_posters.py        # CRT 포스터 재합성 (원본:
 
 ## 다음 단계
 
-- **자동 QA 자동화**: 신청(`pending`) → GitHub Actions/크론이 `scripts/auto_qa.py --post`(관리자·서비스 토큰)로 QA 적재 → 관리자 심사함에서 승인.
+- **일일 배치 심사 스케줄 등록**: `scheduled-actions/⚖️-dd-게임즈-일일-배치-심사/` — 메인 에이전트가 `scheduled-action register` 로 등록(02:00 KST · 최대 5건 · 대기 0건이면 `[silent]`).
 - **게임별 SEO 페이지 `/g/{slug}/`**: 라이브 게임 텍스트 페이지 자동 생성(애드센스·검색 유입 대비).
 - **J4 QA mp4 클립**: 자동 QA 의 15~30초 실플레이 클립을 `preview_clip_url` 로 연결 → `PreviewVideoManager` 가 캐비닛 프리뷰 카드에서 재생.
 - 남은 폴리시: 마퀴/아치 폰트 다양화, 층별 벽 장식(포스터·시계) 소품, 캐비닛 탭 시 자동 스크롤 애니메이션 미세 조정.

@@ -812,3 +812,7 @@ textarea { resize: vertical; line-height: 1.5; }
   .tier2-row { grid-template-columns: 104px 1fr 44px; gap: 6px; font-size: 11px; }
   .tier2-when { margin-left: 0; flex-basis: 100%; }
 }
+.tier2-evidence { flex-basis: 100%; font-size: 10.5px; font-weight: 600; color: var(--ink-mute); }
+.tier2-evidence summary { cursor: pointer; font-weight: 800; color: var(--walnut); }
+.tier2-evidence p { margin: 4px 0 0; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.tier2-evidence .tier2-devices { color: #8A6A52; }
