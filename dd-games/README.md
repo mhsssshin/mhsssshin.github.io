@@ -10,6 +10,7 @@
 - **공간 엔진 교체(`src/hall/`)**: 방사형 도시(v2.0) → **완전 정면 2D 입면도 횡스크롤 복도**(원근·쿼터뷰·핀치 줌·원형 미니맵 없음).
   - 배경: 따뜻한 나무 패널 벽(`wall_tile.webp` 가로 미러 반복) · 천장 타일 + **형광등·선풍기(회전)·페넌트 가랜드** · 파스텔 몰딩 줄무늬 · 크림 걸레받이 · 민트/크림 다이아 타일 바닥 · **존 아치 간판**(`arch_sign.webp` + 영문 지명: ACTION·ARCADE·PUZZLE…).
   - 스프라이트(전부 `images` CLI 생성 → `scripts/process_hall_art.py` 로 흰 배경 키잉·트림·WebP 경량화, 합 178KB): `cabinet_shell.webp`(세로 2:3 화면을 실측해 포스터를 정면으로 얹음) · `lobby_counter.webp`(사장님·컵라면 진열·음료 냉장고·게시판) · `relay_pc.webp`(CRT 모니터에 픽셀 애니메이션) · `elevator_doors.webp`(층 표시창에 현재 층) · `arch_sign.webp` · 타일 3종.
+  - **손그림 치비 캐릭터(2027-01-02)**: `assets/hall/chars/` **5세트 24장 · 합 168KB** (`scripts/process_char_art.py` — 흰 배경 키잉·프리멀티플라이드 리샘플·공통 캔버스 112×190·정면 높이 184px 기준·발 baseline 통일·알파 WebP q78). 플레이어(민트 후드+노란 백팩): 정면 대기 · 옆면 걷기 4프레임(왼쪽은 좌우 반전) · **뒷모습** / NPC 4종: 세일러복 여학생 · 핑크 후드티+음료 여학생(각 걷기 4) · 파란 후드 남학생 · 주황 후드 남학생(각 걷기 3, 주황은 파랑 세트 HSV 색 변환). 기존 평면 원·사각형 `drawAvatar`(`src/avatar.ts`)는 삭제.
   - 층별 카비닛 색: 셸 스프라이트에 hue-rotate 를 미리 입혀(`buildShells`) 2F 빨강·3F 민트·4F 보라·5F 파랑·6F 분홍·7F 초록으로 구분.
 - **층별 구조 (상단 층 칩 + 엘리베이터로 즉시 이동)**:
   - **1F 로비**: 왼쪽 `사장님 카운터`(탭 → 게시판/공지 모달) → `릴레이 PC`(탭 → 함께 만드는 게임 모달) → **`TOP 3` 명예의 전당** 대형 아케이드 캐비닛 3대(전체 인기 상위 3종 = 호텔 미드나잇·UFO 피스트·볼 포지, 1.05배 확대·왕관·TOP 배지·금빛 후광·아치 간판) → 오른쪽 끝 `엘리베이터`(탭 → 층 선택 모달). 월드 1,738px(모바일).
@@ -17,10 +18,11 @@
 - **가독성(최우선)**:
   - 모바일 390×844에서 캐비닛 외폭 226px · **화면(포스터) 136×175px**, 한 화면에 **약 1.56대**. 데스크톱 1280×720은 외폭 198px · 화면 120px · 약 5.9대.
   - 마퀴 판(크림)에 **게임명(1줄) + ★평점(2줄 왼쪽) + `NEW`/`TOP n` 배지(2줄 오른쪽)** — 폭을 재서 넘치면 말줄임·배지 생략으로 **겹침 0**. 화면에는 유리 반사 + 베젤.
+  - **CRT 포스터 타이틀 무잘림(2027-01-02)**: `posters/<slug>-crt.webp`(280×360 = CRT 화면 비율 0.779) — 원본 16:9 가로 커버를 **비율 유지(contain)로 가운데** 배치, 뒤는 강한 블러 + 어두운 레트로 필 + 스캔라인·비네트(`scripts/process_crt_posters.py`). 캔버스도 잘라내지 않는 contain 배치라 `텔 미드나잇`·`ALL FORG`·`EGIS COR` 같은 좌우 잘림이 없다(구 크롭 `-l.webp` 미사용).
 - **조작·모션**:
   - 모바일 **한 손가락 좌우 스와이프 + 관성 스크롤**(`velX`, 지수 감쇠), PC **마우스 드래그·휠(가로)·방향키 ←/→**.
-  - **치비 아바타**가 바닥 타일을 좌우로 걸어 이동(탭한 위치·캐비닛 앞) + NPC 방문객 2~6명.
-  - **캐비닛 1탭 → 카메라가 중앙 정렬하며 아바타가 다가감 → 상세 프리뷰 카드 오픈**(포스터 미리보기 + `바로 플레이` / `자세히`). 모바일에서는 카드가 열리면 복도를 최대 150px 위로 비켜(soft lift) 캐비닛 화면을 가리지 않는다.
+  - **손그림 치비 아바타**가 바닥 타일을 좌우로 걸어 이동(탭한 위치·캐비닛 앞 · 걷기 4프레임 + 바운스) + NPC 방문객 2~6명(4종이 걷다가 가끔 멈춰 정면 대기).
+  - **캐비닛 1탭 → 카메라가 중앙 정렬하며 아바타가 캐비닛 앞 바닥선까지 대각선으로 다가감 → 오락기를 바라보는 뒷모습으로 전환 → 상세 프리뷰 카드 오픈**(포스터 미리보기 + `바로 플레이` / `자세히`). 모바일에서는 카드 상단을 기준으로 리프트를 계산해(`computeLift`, 390×844에서 ≈301px) CRT 화면·타이틀 밴드와 오락기 앞 뒷모습 아바타가 카드 위에 함께 보이게 한다(층 칩 아래로 타이틀이 내려가지 않도록 상한).
 - **가상화 & 1D 스트리밍(`PosterStreamManager`, `src/hall/posterstream.ts`)**:
   - 화면 밖 캐비닛은 **아예 그리지 않는다**(뷰포트 ±60px 컬링). 포스터는 **뷰포트 안 + 바로 옆 ±3대만** 타깃으로 넘겨 뷰포트 중심 가까운 순 **최대 24대**만 `new Image()` 로드, 타깃에서 빠진 캐비닛은 즉시 `src` 해제 + Map 제거(LRU/오프스크린), 180ms 페이드인. 로딩 전/해제된 캐비닛은 장르 색+첫 글자 플레이스홀더.
   - `?stress=1000`: 1,000대를 **2F 한 층**에 이어 붙여 실측(`worldW 238,001px`) — 실측: 렌더 2~4대 · 로드 포스터 5~9대(≤24) · 누적 요청 18건 · **60fps · 평균 frameMs 0.6ms**.
@@ -34,10 +36,11 @@
 index.html                  복도 캔버스 + 층 칩 HUD + 프리뷰 카드 + 시트/모달/플레이 오버레이
 assets/style.css            공용 스타일 + 층 칩 HUD·엘리베이터 모달
 assets/app.js               esbuild 번들 (src/main.ts → IIFE, es2019, minify ~100KB)
-assets/hall/                cabinet_shell · lobby_counter · relay_pc · elevator_doors · arch_sign · wall/ceiling/floor 타일 + posters/<slug>-s|l.webp
+assets/hall/                cabinet_shell · lobby_counter · relay_pc · elevator_doors · arch_sign · wall/ceiling/floor 타일 + posters/<slug>-crt.webp + chars/<set>_<front|walkN|back>.webp
 assets/covers/              640px 가로 커버 (목록·프리뷰 카드 폴백)
 assets/logo/                뱅갈 네이비 마크·파비콘·OG
 data/seed.json              시드 8종 (v2 배치 필드 포함 그대로 유지)
+src/chars.ts                손그림 치비 캐릭터 스프라이트 정의(CHAR_SETS·NPC_KEYS) · 걷기 프레임 인덱스 · drawCharSprite
 src/hall/constants.ts       FLOORS(1F 로비 + 2F~7F) · 스프라이트 실측 사각형 · 설정
 src/hall/place.ts           rank_score · 층별 인기순 배치 · TOP 3 명예의 전당 (?stress=1000 → 2F 한 층)
 src/hall/hall.ts            정면 2D 복도 캔버스 엔진(배경 타일/천장 설비/아치/캐비닛/아바타·NPC/입력/카메라/상태 훅)
@@ -52,6 +55,8 @@ src/submit.ts               투고 폼
 src/main.ts                 부트·배치·딥링크·window.__DD 훅(ui·hall·submit·personal·placed·floors)
 scripts/build.mjs           esbuild 번들
 scripts/process_hall_art.py images CLI 원본 → 알파 WebP 스프라이트·타일·실측 메타(work/dd-games-hall/art-meta.json)
+scripts/process_char_art.py characters 원본(work/dd-games-hall/chars_raw) → 알파 WebP 캐릭터 24장(work/dd-games-hall/chars-meta.json)
+scripts/process_crt_posters.py 가로 커버(assets/covers) → CRT 비율 무잘림 포스터 <slug>-crt.webp 8장
 scripts/process_logo.py     로고 B안(뱅갈 네이비) → 마크·파비콘·앱아이콘·OG
 supabase/                   v1 스키마·시드 SQL (J3 실연동 예정)
 ```
@@ -61,12 +66,15 @@ supabase/                   v1 스키마·시드 SQL (J3 실연동 예정)
 ```bash
 node scripts/build.mjs                        # assets/app.js 번들
 python3 scripts/process_hall_art.py           # 아트 재처리 (원본: work/dd-games-hall/art_raw)
+python3 scripts/process_char_art.py           # 치비 캐릭터 재처리 (원본: work/dd-games-hall/chars_raw)
+python3 scripts/process_crt_posters.py        # CRT 포스터 재합성 (원본: assets/covers/*-wide.webp)
 ```
 
 ## 테스트
 
-`work/dd-games-hall/e2e/hall_e2e.py` — Playwright 모바일 390×844·데스크톱 1280×720 **78 checks**
-(층 이동·스와이프/관성/휠/드래그/방향키·캐비닛 탭→아바타 이동→프리뷰 카드→바로 플레이·내 메뉴·목록·딥링크·reduced-motion·`?stress=1000` 가상화/스트리밍 실측·콘솔 에러 0·외부 요청 0).
+`work/dd-games-hall/e2e/hall_e2e.py` — Playwright 모바일 390×844·데스크톱 1280×720 **82 checks**
+(층 이동·스와이프/관성/휠/드래그/방향키·캐비닛 탭→아바타 이동→프리뷰 카드→바로 플레이·내 메뉴·목록·딥링크·reduced-motion·`?stress=1000` 가상화/스트리밍 실측·캐릭터 5세트 24장 로드·-crt.webp만 요청·뒷모습 전환·콘솔 에러 0·외부 요청 0).
+스크린샷: `shots/chars-1f-desktop.png` · `shots/chars-2f-action-mobile.png` · `shots/chars-preview-backview-mobile.png` (외 `hall-*.png`).
 결과: `work/dd-games-hall/e2e-result.json` · 스크린샷: `work/dd-games-hall/shots/`
 
 ## 다음 단계

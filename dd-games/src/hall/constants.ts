@@ -67,6 +67,7 @@ export const HALL_ASSETS = {
   ceiling: 'assets/hall/ceiling_tile.webp',
   floor: 'assets/hall/floor_tile.webp',
   posters: 'assets/hall/posters/',
+  chars: 'assets/hall/chars/',
 } as const;
 
 /** 스프라이트 실측 정규화 사각형 (scripts/process_hall_art.py → work/dd-games-hall/art-meta.json) */

@@ -5,7 +5,7 @@
 // - 좌우 스와이프 관성 스크롤·휠/방향키·아바타 걷기·캐비닛 1탭 → 이동 후 상세 프리뷰 카드
 import { Game } from '../types';
 import { aiLabel } from '../constants';
-import { drawAvatar, AVATAR_STYLES } from '../avatar';
+import { CHAR_SETS, NPC_KEYS, CharImages, charAssetUrls, drawCharSprite, walkFrameIndex, CHAR_BASE_H } from '../chars';
 import { HallGame } from './place';
 import {
   FLOORS, FLOOR_BY_ID, GENRE_FLOORS, FloorDef, FloorId, HALL_ASSETS, CAB, PC, ELEV, ARCH, COUNTER,
@@ -54,7 +54,7 @@ interface FloorLayout {
 }
 interface HitRect { kind: 'game' | 'counter' | 'relay' | 'elevator' | 'cta'; key: string; x0: number; y0: number; x1: number; y1: number; }
 interface CabBox { slug: string; x0: number; y0: number; x1: number; y1: number; screen: { x: number; y: number; w: number; h: number }; top3: boolean; rank: number; }
-interface Npc { x: number; dir: number; speed: number; style: number; phase: number; yOff: number; lo: number; hi: number; }
+interface Npc { x: number; dir: number; speed: number; set: string; phase: number; yOff: number; lo: number; hi: number; idle: number; nextIdle: number; }
 
 const NEW_MS = 7 * 86400000;
 
@@ -128,10 +128,15 @@ export class Hall {
 
   readonly posterStream = new PosterStreamManager();
 
-  private avatar = { x: 120, dirX: 0.75, walking: false, phase: 0, speed: 600, targetX: null as number | null, pending: null as string | null };
+  private avatar = { x: 120, dirX: 0.75, walking: false, phase: 0, speed: 600, targetX: null as number | null, pending: null as string | null, startX: 0, endY: 0 };
+  private avatarY = 0; // 아바타 발밑 y(캔버스 좌표) — 캐비닛 앞에서는 바닥 시작선까지 다가선다
+  private liftCache = 0;
   private pendingSlug: string | null = null;
   private activeSlug = '';
   private npcs: Npc[] = [];
+  private chars = new Map<string, CharImages>();
+  private charImageCount = 0;
+  private playerSprite: 'front' | 'walk' | 'back' = 'front';
   private keys = new Set<string>();
 
   // 포인터(1D 드래그/스와이프)
@@ -190,17 +195,22 @@ export class Hall {
     this.hotTodaySlug = data.hotTodaySlug || '';
     this.bySlug = new Map(this.placed.map((p) => [p.game.slug, p]));
 
-    const [cabinet, counter, relayPc, elevator, arch, wall, ceiling, floor] = await Promise.all([
+    const charJobs = charAssetUrls();
+    const loaded = await Promise.all([
       loadImage(HALL_ASSETS.cabinet), loadImage(HALL_ASSETS.counter), loadImage(HALL_ASSETS.relayPc),
       loadImage(HALL_ASSETS.elevator), loadImage(HALL_ASSETS.arch), loadImage(HALL_ASSETS.wall),
       loadImage(HALL_ASSETS.ceiling), loadImage(HALL_ASSETS.floor),
+      ...charJobs.map((j) => loadImage(j.url)),
     ]);
+    const [cabinet, counter, relayPc, elevator, arch, wall, ceiling, floor] = loaded;
     this.imgs = { cabinet, counter, relayPc, elevator, arch, wall, ceiling, floor };
+    this.buildChars(loaded.slice(8), charJobs);
 
     this.floor = FLOOR_BY_ID[data.startFloor || (this.stress > 0 ? STRESS_FLOOR : 'lobby')];
     this.measure();
     this.scrollX = 0;
     this.avatar.x = clamp(this.scrollX + Math.min(this.W * 0.34, 140), 24, this.worldW - 24);
+    this.avatarY = this.floorLine;
     this.buildFloorDom();
     this.updateFloorChips();
     this.buildNpcs();
@@ -246,6 +256,8 @@ export class Hall {
     this.layout = this.layouts.get(this.floor.id)!;
     this.scrollX = clamp(this.scrollX, 0, this.maxScroll);
     this.avatar.x = clamp(this.avatar.x, 24, this.worldW - 24);
+    this.avatarY = this.floorLine;
+    this.liftCache = 0;
   }
 
   private buildLayouts() {
@@ -444,6 +456,8 @@ export class Hall {
     this.scrollX = opts.resetScroll ? 0 : clamp(this.scrollMem.get(id) ?? 0, 0, this.maxScroll);
     this.avatar.x = clamp(this.scrollX + Math.min(this.W * 0.34, 140), 24, this.worldW - 24);
     this.avatar.targetX = null; this.avatar.pending = null; this.avatar.walking = false; this.avatar.dirX = 0.75;
+    this.avatarY = this.floorLine;
+    this.liftCache = 0;
     this.posterStream.clear(performance.now());
     this.buildNpcs();
     this.updateFloorChips();
@@ -463,6 +477,7 @@ export class Hall {
     this.scrollX = clamp(cx - this.W / 2, 0, this.maxScroll);
     this.avatar.x = clamp(cx, 24, this.worldW - 24);
     this.avatar.targetX = null; this.avatar.pending = null; this.avatar.walking = false; this.avatar.dirX = 0.75;
+    this.avatarY = this.wallBase + 2;
     this.pendingSlug = null;
     this.showProx(slug);
     this.updateFloorChips();
@@ -631,9 +646,12 @@ export class Hall {
     const a = this.avatar;
     a.targetX = worldX;
     a.pending = pending;
+    a.startX = a.x;
+    a.endY = pending ? this.wallBase + 2 : this.floorLine;
     a.speed = clamp(Math.abs(worldX - a.x) / 0.45, HALL_CFG.AVATAR_SPEED, 2400);
     if (Math.abs(worldX - a.x) < 4) {
       a.x = worldX; a.targetX = null; a.walking = false;
+      this.avatarY = a.endY;
       const p = a.pending; a.pending = null;
       if (p) this.onArrive(p);
     }
@@ -657,6 +675,7 @@ export class Hall {
       a.dirX = dir * 0.75;
       a.walking = true;
       a.phase += dt * 11;
+      this.avatarY += (this.floorLine - this.avatarY) * Math.min(1, dt * 12);
       return;
     }
     if (a.targetX != null) {
@@ -671,10 +690,31 @@ export class Hall {
         a.dirX = d > 0 ? 0.75 : -0.75;
         a.walking = true;
         a.phase += dt * 11;
+        // 캐비닛으로 걸어갈 때는 대각선으로 오락기 앞 바닥선까지 다가선다
+        const total = Math.max(1, Math.abs(a.targetX - a.startX));
+        const p = clamp(1 - Math.abs(a.targetX - a.x) / total, 0, 1);
+        const wantY = this.floorLine + ((a.endY || this.floorLine) - this.floorLine) * p;
+        this.avatarY += (wantY - this.avatarY) * Math.min(1, dt * 16);
       }
     } else {
       a.walking = false;
+      const wantY = this.isPlayerBack() ? this.wallBase + 2 : this.floorLine;
+      this.avatarY += (wantY - this.avatarY) * Math.min(1, dt * 12);
     }
+  }
+  private buildChars(imgs: HTMLImageElement[], jobs: { key: string; kind: 'front' | 'walk' | 'back'; url: string }[]) {
+    this.chars.clear();
+    this.charImageCount = 0;
+    imgs.forEach((img, i) => {
+      const job = jobs[i];
+      if (!CHAR_SETS[job.key]) return;
+      let entry = this.chars.get(job.key);
+      if (!entry) { entry = { front: img, walk: [], back: null }; this.chars.set(job.key, entry); }
+      if (job.kind === 'front') entry.front = img;
+      else if (job.kind === 'walk') entry.walk.push(img);
+      else entry.back = img;
+      if (img.naturalWidth > 0) this.charImageCount++;
+    });
   }
   private buildNpcs() {
     const count = clamp(Math.round(this.W / 190) + 1, 2, 6);
@@ -684,9 +724,10 @@ export class Hall {
       list.push({
         x: this.scrollX + (i + 0.4) * (this.W / count) + (Math.random() * 40 - 20),
         dir, speed: 26 + Math.random() * 26,
-        style: 1 + ((i * 3 + 2) % (AVATAR_STYLES.length - 1)),
+        set: NPC_KEYS[(i * 3 + 1) % NPC_KEYS.length],
         phase: i * 1.7, yOff: [-4, 8, 14, 2, 10, 6][i % 6],
         lo: 20, hi: Math.max(60, this.worldW - 20),
+        idle: i === 1 ? 1.6 : 0, nextIdle: 3.5 + Math.random() * 7,
       });
     }
     this.npcs = list;
@@ -695,11 +736,37 @@ export class Hall {
     const lo = this.scrollX - 160;
     const hi = this.scrollX + this.W + 80;
     for (const n of this.npcs) {
+      if (n.idle > 0) {
+        n.idle -= dt;
+        if (n.idle <= 0) { n.idle = 0; n.phase = 0; n.nextIdle = 4 + Math.random() * 7; }
+        continue;
+      }
       n.x += n.dir * n.speed * dt;
       if (n.x > hi) n.dir = -1;
       if (n.x < lo) n.dir = 1;
       n.phase += dt * 6.5;
+      n.nextIdle -= dt;
+      if (n.nextIdle <= 0 && !this.reducedMotion) n.idle = 1.4 + Math.random() * 2.4;
     }
+  }
+
+  /**
+   * 모바일 프리뷰 카드 오픈 시 복도 리프트(px).
+   * 카드 위 빈 공간에 (1) CRT 화면 전체와 타이틀 밴드, (2) 오락기 앞 바닥선에 선 아바타 뒷모습이
+   * 함께 보이도록 카드 상단을 기준으로 계산한다.
+   */
+  private computeLift(): number {
+    if (this.liftCache) return this.liftCache;
+    const fallback = Math.min(150, this.H * 0.19);
+    const cardTop = this.prox.el.offsetTop; // #canvasWrap 기준 레이아웃 좌표(트랜스폼 영향 없음)
+    if (!(cardTop > 0 && cardTop < this.H)) return fallback;
+    const need = this.wallBase - cardTop + 14; // 아바타 발끝이 카드 위 14px
+    const cabTop = this.wallBase - this.outerH;
+    const screenTop = cabTop + this.outerH * CAB.screen.y;
+    const screenH = this.outerH * CAB.screen.h;
+    const maxLift = Math.max(60, screenTop + screenH * 0.2806 - 48); // CRT 포스터 커버 상단이 층 칩(≈41px) 아래로
+    this.liftCache = clamp(need, 60, Math.min(this.H * 0.42, maxLift));
+    return this.liftCache;
   }
 
   // ================================================================ prox card
@@ -720,10 +787,12 @@ export class Hall {
     };
     this.activeSlug = slug;
     this.prox.show(v);
+    this.liftCache = 0;
   }
   private hideProx() {
     if (this.activeSlug) this.activeSlug = '';
     if (this.prox.visible || this.prox.slug) this.prox.hide();
+    this.liftCache = 0;
   }
   /** e2e/호스트용: 프리뷰 카드 닫기(바로 플레이 진입 시 등) */
   dismissProx() { this.hideProx(); this.pendingSlug = null; }
@@ -763,8 +832,8 @@ export class Hall {
     this.updateAvatar(dt);
     this.updateNpcs(dt);
 
-    const liftTarget = this.prox.visible && this.W < 760 ? Math.min(150, this.H * 0.19) : 0;
-    this.lift += (liftTarget - this.lift) * Math.min(1, dt * 14);
+    const liftTarget = this.prox.visible && this.W < 760 ? this.computeLift() : 0;
+    this.lift += (liftTarget - this.lift) * Math.min(1, dt * 10);
 
     this.render();
     this.frameMs = Math.round((performance.now() - t0) * 10) / 10;
@@ -972,9 +1041,9 @@ export class Hall {
     if (this.stress > 0 && slug.startsWith('stress-')) {
       const idx = (parseInt(slug.replace('stress-', ''), 10) || 1) - 1;
       const real = STRESS_POSTER_SLUGS[((idx % STRESS_POSTER_SLUGS.length) + STRESS_POSTER_SLUGS.length) % STRESS_POSTER_SLUGS.length];
-      return `${HALL_ASSETS.posters}${real}-l.webp?g=${idx + 1}`;
+      return `${HALL_ASSETS.posters}${real}-crt.webp?g=${idx + 1}`;
     }
-    return `${HALL_ASSETS.posters}${slug}-l.webp`;
+    return `${HALL_ASSETS.posters}${slug}-crt.webp`;
   }
 
   // ---------------------------------------------------------------- ceiling
@@ -1211,13 +1280,16 @@ export class Hall {
     } else {
       if (got.alpha < 1) { ctx.fillStyle = f.soft; ctx.fillRect(px, py, pw, ph); }
       const img = got.img;
+      // CRT 화면 비율(0.779)로 합성한 -crt 포스터를 contain 배치 — 타이틀 좌우/상하 1px도 자르지 않는다
       const ia = img.naturalWidth / img.naturalHeight;
       const ta = pw / ph;
-      let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-      if (ia > ta) { sw = sh * ta; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / ta; sy = (img.naturalHeight - sh) / 2; }
+      let dw: number, dh: number;
+      if (ia > ta) { dw = pw; dh = pw / ia; } else { dh = ph; dw = ph * ia; }
       ctx.save();
       ctx.globalAlpha = got.alpha;
-      ctx.drawImage(img, sx, sy, sw, sh, px, py, pw, ph);
+      ctx.fillStyle = '#141018';
+      ctx.fillRect(px, py, pw, ph);
+      ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
       ctx.restore();
     }
     // 화면 유리 반사 + 베젤
@@ -1322,16 +1394,78 @@ export class Hall {
     ctx.restore();
   }
 
+  /** 플레이어가 캐비닛 앞에서 프리뷰를 보고 있으면 오락기를 바라보는 뒷모습 */
+  private isPlayerBack(): boolean {
+    const a = this.avatar;
+    if (a.walking || a.targetX != null || !this.prox.visible || !this.activeSlug) return false;
+    const it = this.layout.cabinets.find((c) => c.key === this.activeSlug);
+    if (!it) return false;
+    return Math.abs(a.x - (it.x + it.w / 2)) < it.w * 0.6;
+  }
+
+  private drawActorShadow(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, isPlayer: boolean) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(70,52,36,0.24)';
+    ctx.beginPath(); ctx.ellipse(x, y + 1.2 * scale, 14.2 * scale, 4.9 * scale, 0, 0, Math.PI * 2); ctx.fill();
+    if (isPlayer) {
+      const pulse = 0.65 + 0.35 * Math.sin(this.time * 3.4);
+      ctx.strokeStyle = `rgba(255, 196, 84, ${0.55 + 0.3 * pulse})`;
+      ctx.lineWidth = 2.2 * scale;
+      ctx.beginPath(); ctx.ellipse(x, y + 2.0 * scale, 16.4 * scale, 6.1 * scale, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   private drawActors(ctx: CanvasRenderingContext2D, oy: number) {
     const scale = this.avatarScale;
+    // NPC(손님) — 손그림 치비 걷기 사이클, 가끔 멈춰 서서 정면 대기
     for (const n of this.npcs) {
       const x = n.x - this.scrollX;
       if (x < -80 || x > this.W + 80) continue;
-      drawAvatar(ctx, AVATAR_STYLES[n.style], x, this.floorLine + n.yOff + oy, scale * 0.94, n.dir * 0.6, 0, true, n.phase, false, this.time);
+      const set = this.chars.get(n.set);
+      if (!set) continue;
+      const y = this.floorLine + n.yOff + oy;
+      const s = scale * 0.94;
+      this.drawActorShadow(ctx, x, y, s, false);
+      if (n.idle > 0) {
+        drawCharSprite(ctx, set.front, x, y, s, false, Math.sin(this.time * 2.1 + n.x * 0.01) * 0.7);
+      } else {
+        drawCharSprite(ctx, set.walk[walkFrameIndex(n.phase, set.walk.length)], x, y, s, n.dir < 0, -Math.abs(Math.sin(n.phase)) * 1.5);
+      }
       this.dc();
     }
+    // 플레이어 — 정면 대기 / 옆면 걷기(왼쪽은 좌우 반전) / 캐비닛 앞 뒷모습
+    const ps = this.chars.get('player');
+    if (!ps) return;
     const a = this.avatar;
-    drawAvatar(ctx, AVATAR_STYLES[0], a.x - this.scrollX, this.floorLine + oy, scale, a.dirX, 0, a.walking, a.phase, true, this.time);
+    const px = a.x - this.scrollX, py = this.avatarY + oy;
+    this.drawActorShadow(ctx, px, py, scale, true);
+    let sprite: 'front' | 'walk' | 'back' = 'front';
+    if (ps.back && this.isPlayerBack()) {
+      sprite = 'back';
+      drawCharSprite(ctx, ps.back, px, py, scale, false, 0);
+    } else if (a.walking) {
+      sprite = 'walk';
+      drawCharSprite(ctx, ps.walk[walkFrameIndex(a.phase, ps.walk.length)], px, py, scale, a.dirX < 0, -Math.abs(Math.sin(a.phase)) * 1.6);
+    } else {
+      drawCharSprite(ctx, ps.front, px, py, scale, false, Math.sin(this.time * 2.1 + a.x * 0.01) * 0.7);
+    }
+    this.playerSprite = sprite;
+    // 내 아바타 표시 화살표(머리 위)
+    ctx.save();
+    ctx.translate(px, py - (CHAR_BASE_H + 4) * scale + Math.sin(this.time * 3.2) * 2.0 * scale);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#FF8A5C';
+    ctx.strokeStyle = '#FFF6E9';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.lineTo(-5.4, -3.5);
+    ctx.lineTo(5.4, -3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
     this.dc();
   }
 
@@ -1397,7 +1531,8 @@ export class Hall {
       renderedCabinets: this.renderedCabinets,
       visibleCabinets: this.cabBoxes.length,
       fps: this.fps, frameMs: this.frameMs, drawCalls: this.lastDrawCalls,
-      avatar: { x: Math.round(this.avatar.x * 10) / 10, walking: this.avatar.walking, targetX: this.avatar.targetX == null ? null : Math.round(this.avatar.targetX * 10) / 10 },
+      avatar: { x: Math.round(this.avatar.x * 10) / 10, y: Math.round(this.avatarY * 10) / 10, walking: this.avatar.walking, targetX: this.avatar.targetX == null ? null : Math.round(this.avatar.targetX * 10) / 10, sprite: this.playerSprite, back: this.playerSprite === 'back' },
+      chars: { sets: Object.keys(CHAR_SETS).length, loaded: this.chars.size, images: this.charImageCount, npcSets: this.npcs.map((n) => n.set) },
       activeSlug: this.activeSlug, pendingSlug: this.pendingSlug,
       prox: this.prox.state(),
       posters: this.posterStream.stats() as PosterStats,
