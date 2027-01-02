@@ -1,13 +1,17 @@
 {
   "name": "dd-games",
   "private": true,
-  "version": "0.1.0",
-  "description": "DD 게임즈 — 한국적 정서의 2D 한옥 오락실 광장 (MVP Phase 1 · T1a 스키마·시드 + T1b 광장 프로토타입)",
+  "version": "0.2.0",
+  "description": "DD 게임즈 — 방사형 동심원 한옥 게임 도시 (v2.0 J1: 방사형 도시·6장르 섹터·자유 줌/LOD·푯말 프리뷰·입주 대기·미니맵)",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "seed": "python3 scripts/make_seed.py",
-    "art": "python3 scripts/process_art.py"
+    "art": "python3 scripts/process_art.py",
+    "city:seed": "python3 scripts/make_city_seed.py",
+    "art:city": "python3 scripts/process_city_art.py",
+    "art:bake": "python3 scripts/bake_city.py",
+    "art:logo": "python3 scripts/process_logo.py"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"

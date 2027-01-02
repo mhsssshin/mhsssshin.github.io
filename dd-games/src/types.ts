@@ -40,6 +40,18 @@ export interface Game {
   certificate_no: string;
   stats: GameStats;
   reviews: GameReview[];
+  // ---- v2.0 방사형 도시 확장(선택; 없으면 클라이언트가 장르·통계로 계산) ----
+  sector?: string;
+  ring?: number;
+  radial_angle?: number;
+  rank_score?: number;
+  rank_in_sector?: number;
+  slot_index?: number;
+  moved_at?: string | null;
+  move_from_ring?: number | null;
+  preview_clip_url?: string | null;
+  preview_poster_url?: string | null;
+  is_relay?: boolean;
 }
 
 export interface Bubble {

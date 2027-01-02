@@ -174,14 +174,25 @@ export class SubmitForm {
     return r ? r.value : 'external';
   }
 
-  open() {
+  /** open(sectorGenre?) — 입주 대기 푯말·?genre= 딥링크에서 해당 장르를 미리 선택해 연다 */
+  open(sectorGenre?: string) {
     const modal = $('submitModal');
     this.restoreDraft();
+    if (sectorGenre) {
+      const genreSel = select('sGenre');
+      const has = [...genreSel.options].some((o) => o.value === sectorGenre);
+      if (has) {
+        genreSel.value = sectorGenre;
+        genreSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
     $('sFormResult').hidden = true;
     $('sFormError').hidden = true;
     modal.hidden = false;
     document.body.classList.add('modal-open');
     requestAnimationFrame(() => modal.classList.add('is-open'));
+    const scroller = document.querySelector('#submitModal .modal-body');
+    if (scroller) scroller.scrollTop = 0;
   }
 
   // ------------------------------------------------------------ draft

@@ -85,7 +85,15 @@
      "text": "13층 손님은 아직도 무서워요 ㅋㅋ",
      "when": "어제"
     }
-   ]
+   ],
+   "sector": "casual",
+   "ring": 1,
+   "radial_angle": 270.0,
+   "slot_index": 1,
+   "rank_in_sector": 1,
+   "rank_score": 82.17,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   },
   {
    "slug": "haulerang",
@@ -162,7 +170,15 @@
      "text": "상승기류 타면 진짜 멀리 날아가요",
      "when": "어제"
     }
-   ]
+   ],
+   "sector": "arcade",
+   "ring": 1,
+   "radial_angle": 72.971,
+   "slot_index": 0,
+   "rank_in_sector": 2,
+   "rank_score": 72.7,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   },
   {
    "slug": "ball-forge",
@@ -240,7 +256,15 @@
      "text": "파츠 조합 찾는 게 즐거워요",
      "when": "2일 전"
     }
-   ]
+   ],
+   "sector": "action",
+   "ring": 1,
+   "radial_angle": 30.0,
+   "slot_index": 1,
+   "rank_in_sector": 1,
+   "rank_score": 73.17,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   },
   {
    "slug": "ufo-feast",
@@ -318,7 +342,15 @@
      "text": "무한 모드라 계속 하게 돼요",
      "when": "어제"
     }
-   ]
+   ],
+   "sector": "arcade",
+   "ring": 1,
+   "radial_angle": 90.0,
+   "slot_index": 1,
+   "rank_in_sector": 1,
+   "rank_score": 73.95,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   },
   {
    "slug": "marbleworks",
@@ -396,7 +428,15 @@
      "text": "후반은 꽤 머리 써야 해요",
      "when": "2일 전"
     }
-   ]
+   ],
+   "sector": "puzzle",
+   "ring": 1,
+   "radial_angle": 150.0,
+   "slot_index": 1,
+   "rank_in_sector": 1,
+   "rank_score": 72.43,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   },
   {
    "slug": "chroma-frontier",
@@ -474,7 +514,15 @@
      "text": "타워 색 진화가 예뻐요",
      "when": "2일 전"
     }
-   ]
+   ],
+   "sector": "strategy",
+   "ring": 1,
+   "radial_angle": 210.0,
+   "slot_index": 1,
+   "rank_in_sector": 1,
+   "rank_score": 64.47,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   },
   {
    "slug": "inkwarden",
@@ -552,7 +600,15 @@
      "text": "초반 설명이 조금 짧아요",
      "when": "2일 전"
     }
-   ]
+   ],
+   "sector": "strategy",
+   "ring": 1,
+   "radial_angle": 192.971,
+   "slot_index": 0,
+   "rank_in_sector": 2,
+   "rank_score": 59.4,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   },
   {
    "slug": "aegis-core",
@@ -630,7 +686,15 @@
      "text": "후반 적이 너무 많아요 ㅋㅋ",
      "when": "2일 전"
     }
-   ]
+   ],
+   "sector": "action",
+   "ring": 1,
+   "radial_angle": 12.971,
+   "slot_index": 0,
+   "rank_in_sector": 2,
+   "rank_score": 67.52,
+   "preview_clip_url": null,
+   "preview_poster_url": null
   }
  ],
  "bubbles": [
@@ -698,5 +762,27 @@
    "slug": "aegis-core",
    "text": "빌드 고르는 재미!"
   }
- ]
+ ],
+ "city": {
+  "version": "v2.0-j1",
+  "r_core": 64.0,
+  "ring_width": 52.0,
+  "max_ring": 12,
+  "r_city": 700,
+  "ring_capacity": [
+   3,
+   5,
+   7,
+   9,
+   11,
+   13,
+   15,
+   17,
+   19,
+   21,
+   24,
+   26
+  ],
+  "vacant_count": 23
+ }
 }

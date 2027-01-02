@@ -1,7 +1,11 @@
 import { SeedData } from './types';
-import { Plaza } from './plaza';
-import { UI } from './ui';
+import { City, CityCallbacks } from './city/city';
+import { placeCity, PlacedGame } from './city/polar';
+import { SECTOR_BY_ID, SectorId, sectorForGenre } from './city/constants';
+import { makeStressGames } from './city/stress';
+import { UI, PlacementInfo } from './ui';
 import { SubmitForm } from './submit';
+import { GENRES } from './constants';
 
 async function boot() {
   const loading = document.getElementById('plazaLoading');
@@ -12,27 +16,49 @@ async function boot() {
     seed = (await res.json()) as SeedData;
   } catch (err) {
     const sub = document.querySelector('#plazaLoading .loading-sub');
-    if (sub) sub.textContent = '광장 데이터를 불러오지 못했어요. 새로고침해 주세요.';
+    if (sub) sub.textContent = '도시 데이터를 불러오지 못했어요. 새로고침해 주세요.';
     console.error('[DD] seed load failed', err);
     return;
   }
 
+  const params = new URLSearchParams(location.search);
+  const stress = Math.max(0, Math.min(1000, parseInt(params.get('stress') || '0', 10) || 0));
+  const nowMs = new Date(seed.generated_at).getTime() || Date.now();
+
+  // 표시용 게임 목록(스트레스 모드면 더미로 교체)
+  const games = stress > 0 ? makeStressGames(stress, nowMs) : seed.games.map((g) => ({ ...g, sector: g.sector ?? sectorForGenre(g.genre).id }));
+  const { placed, vacant } = placeCity(games, nowMs);
+
   const canvas = document.getElementById('plazaCanvas') as HTMLCanvasElement;
   const wrap = document.getElementById('canvasWrap') as HTMLElement;
+  const minimap = document.getElementById('minimapCanvas') as HTMLCanvasElement;
+  const proxEl = document.getElementById('proxCard') as HTMLElement;
 
-  // 하단 안내 문구: 모바일은 스와이프 팬 안내, 데스크톱(광장 전체뷰)은 기존 안내
-  const hint = document.getElementById('guideHint');
-  if (hint) {
-    hint.textContent = window.innerWidth >= 1024
-      ? '부스를 누르면 아바타가 달려가요 · 방향키로도 걸어 다녀요'
-      : '드래그로 광장 구경 · 부스를 누르면 아바타가 달려가요';
-  }
+  let city: City;
+  let ui: UI;
+  let submit: SubmitForm;
+  const placementOf = (slug: string): PlacementInfo | null => {
+    const p = placed.find((x) => x.game.slug === slug);
+    if (!p) return null;
+    return {
+      ring: p.ring, rankInSector: p.rankInSector, sectorId: p.sector.id,
+      sectorName: p.sector.name, sectorColor: p.sector.color, sectorSoft: p.sector.soft, sectorDark: p.sector.dark,
+      rankScore: p.rankScore,
+    };
+  };
 
-  let plaza: Plaza;
-  const ui = new UI(seed, { refreshPlazaSize: () => plaza.refreshSize() });
-  plaza = new Plaza(canvas, wrap, {
-    onBoothSelect: (slug: string) => ui.openBooth(slug),
-    onBoardTap: () => ui.openBoard(),
+  const openSubmitForSector = (sectorId: string) => {
+    const def = SECTOR_BY_ID[sectorId as SectorId];
+    const genre = def ? def.defaultGenre : sectorId;
+    submit.open(GENRES[genre] ? genre : undefined);
+  };
+
+  const cb: CityCallbacks = {
+    onProxPlay: (slug: string) => ui.openPlay(slug, 'preview'),
+    onProxMore: (slug: string) => ui.openBooth(slug),
+    onVacant: (sector: SectorId) => openSubmitForSector(sector),
+    onRelay: () => ui.openRelay(),
+    onLodChange: () => { /* HUD handled inside City */ },
     onReady: () => {
       (window as unknown as { __ddReadyAt: number }).__ddReadyAt = Math.round(performance.now());
       if (loading) {
@@ -40,24 +66,46 @@ async function boot() {
         window.setTimeout(() => loading.remove(), 500);
       }
     },
+  };
+
+  city = new City(canvas, wrap, minimap, proxEl, cb);
+  ui = new UI(seed, {
+    refreshPlazaSize: () => city.refreshSize(),
+    onViewChange: (v) => city.setActive(v === 'plaza'),
+    focusGame: (slug) => city.focusGame(slug),
+    logPlay: (slug, source) => city.addPlayLog(slug, source),
+    placement: placementOf,
   });
+  submit = new SubmitForm(ui);
 
   ui.init();
   ui.bindPlayButtons();
-  const submit = new SubmitForm(ui);
   submit.init();
 
-  await plaza.init(seed);
+  await city.init({ placed, vacant, nowMs, demo: seed.demo, stress });
 
-  // 딥링크: /dd-games/?booth={slug} → 해당 부스로 이동 후 상세 열기 (쇼츠 고정 댓글 직링크용)
-  const params = new URLSearchParams(location.search);
+  // ---- 딥링크
   const booth = params.get('booth');
-  if (booth && ui.game(booth)) {
-    window.setTimeout(() => plaza.focusBooth(booth), 300);
+  const sector = params.get('sector');
+  const view = params.get('view');
+  const genre = params.get('genre');
+  if (booth && placed.some((p) => p.game.slug === booth)) {
+    window.setTimeout(() => city.focusGame(booth), 120);
+    if (view !== 'list') city.addPlayLog(booth, 'review');
+  } else if (sector && SECTOR_BY_ID[sector as SectorId]) {
+    window.setTimeout(() => city.warpSector(sector), 80);
+  } else if (view === 'city' || view === 'fit') {
+    city.fitAll(0);
   }
+  if (genre && GENRES[genre]) {
+    window.setTimeout(() => openSubmitForSector(genre), 200);
+  }
+  if (view === 'list') ui.setView('list', false);
 
   // e2e/디버그 확인용 훅
-  (window as unknown as { __DD: unknown }).__DD = { ui, plaza, submit, seed };
+  (window as unknown as { __DD: unknown }).__DD = {
+    ui, city, submit, seed, placed: placed as PlacedGame[], stress,
+  };
 }
 
 boot();

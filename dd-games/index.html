@@ -3,31 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DD 게임즈 — 한국적 오락실 광장</title>
-<meta name="description" content="AI로 만든 HTML5 게임이 투고·자동 QA·심사를 거쳐 한옥 오락실 광장 부스로 입점하는 한국어 웹게임 플랫폼, DD 게임즈.">
+<title>DD 게임즈 — 방사형 한옥 게임 도시</title>
+<meta name="description" content="AI로 만든 HTML5 게임이 6개 장르 지구의 방사형 한옥 게임 도시에 인기순으로 입점하는 한국어 웹게임 플랫폼, DD 게임즈. 푯말에 다가가면 상세 정보와 플레이 미리보기가 떠오르고 1탭으로 바로 플레이해요.">
 <meta name="theme-color" content="#FFF6E9">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFF6E9'/%3E%3Cpath d='M4 15c4-6 20-6 24 0l-2 2H6z' fill='%233E4A52'/%3E%3Crect x='8' y='17' width='3' height='9' fill='%238A5A3B'/%3E%3Crect x='21' y='17' width='3' height='9' fill='%238A5A3B'/%3E%3Ccircle cx='16' cy='12' r='2.4' fill='%23F4D06F'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/logo/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/logo/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DD 게임즈">
+<meta property="og:title" content="DD 게임즈 — 방사형 한옥 게임 도시">
+<meta property="og:description" content="6개 장르 지구와 릴레이 정자가 있는 방사형 게임 도시. 푯말에 다가가면 미리보기가 뜨고 1탭으로 바로 플레이!">
+<meta property="og:url" content="https://mhsssshin.github.io/dd-games/">
+<meta property="og:image" content="https://mhsssshin.github.io/dd-games/assets/logo/og-logo.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-view="plaza">
 
 <header class="topbar">
   <div class="brand" aria-label="DD 게임즈">
-    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-      <path d="M4 20c5-9 27-9 32 0l-3 3H7z" fill="#3E4A52"/>
-      <path d="M7 17c4-5 22-5 26 0" fill="none" stroke="#8FE3CF" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
-      <rect x="9" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/>
-      <rect x="27" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/>
-      <rect x="14" y="22" width="12" height="6" rx="2" fill="#F4D06F"/>
-      <text x="20" y="27" font-size="5.2" font-weight="800" text-anchor="middle" fill="#6C4229" font-family="system-ui, sans-serif">DD</text>
-      <circle cx="9" cy="26" r="2.2" fill="#E86A5A"/>
-      <circle cx="31" cy="26" r="2.2" fill="#E86A5A"/>
-    </svg>
+    <img class="brand-mark" src="assets/logo/dd-logo-mark.webp" width="34" height="34" alt="">
     <span class="brand-name">DD 게임즈</span>
   </div>
 
   <div class="seg" role="tablist" aria-label="보기 전환">
-    <button class="seg-btn is-on" data-view="plaza" role="tab" aria-selected="true" type="button">광장</button>
+    <button class="seg-btn is-on" data-view="plaza" role="tab" aria-selected="true" type="button">도시</button>
     <button class="seg-btn" data-view="list" role="tab" aria-selected="false" type="button">목록 보기</button>
   </div>
 
@@ -37,37 +39,70 @@
   </button>
 </header>
 
-<!-- ============================== 광장 ============================== -->
+<!-- ============================== 방사형 게임 도시 ============================== -->
 <main id="viewPlaza" class="view view-plaza">
   <div class="canvas-wrap" id="canvasWrap">
-    <canvas id="plazaCanvas" tabindex="0" aria-label="DD 게임즈 광장 — 드래그로 광장을 둘러보고, 부스를 누르면 아바타가 달려가 게임 상세를 열어요. 방향키로도 걸어 다닐 수 있어요."></canvas>
+    <canvas id="plazaCanvas" tabindex="0" aria-label="DD 게임즈 방사형 게임 도시 — 두 손가락으로 확대·축소하고, 게임 푯말을 누르면 아바타가 다가가 상세 카드가 떠요. 방향키로도 걸어 다닐 수 있어요."></canvas>
     <div id="boothMirrors" class="sr-only"></div>
 
     <div class="loading" id="plazaLoading">
       <div class="loading-mark" aria-hidden="true">
-        <svg viewBox="0 0 40 40"><path d="M4 20c5-9 27-9 32 0l-3 3H7z" fill="#3E4A52"/><rect x="9" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/><rect x="27" y="22" width="4" height="13" rx="1.5" fill="#8A5A3B"/><rect x="14" y="22" width="12" height="6" rx="2" fill="#F4D06F"/></svg>
+        <img src="assets/logo/dd-logo-mark.webp" width="62" height="62" alt="">
       </div>
       <div class="loading-logo">DD 게임즈</div>
-      <div class="loading-sub">광장 문 여는 중…</div>
+      <div class="loading-sub">게임 도시 문 여는 중…</div>
     </div>
 
-    <div class="guide-hint" id="guideHint">드래그로 광장 구경 · 부스를 누르면 아바타가 달려가요</div>
+    <!-- 상단 HUD: LOD 칩 + 장르 지구 칩 -->
+    <div class="city-hud-top" id="cityHudTop">
+      <div class="lod-chips" id="lodChips" role="tablist" aria-label="보기 단계">
+        <button type="button" class="lod-chip is-on" data-lod="0" role="tab" aria-selected="true">전체</button>
+        <button type="button" class="lod-chip" data-lod="1" role="tab" aria-selected="false">거리</button>
+        <button type="button" class="lod-chip" data-lod="2" role="tab" aria-selected="false">근접</button>
+      </div>
+      <div class="sector-chips" id="sectorChips" aria-label="장르 지구 바로가기"></div>
+    </div>
+
+    <!-- 원형 미니맵 (6개 장르 섹터 원탭 워프) -->
+    <div class="minimap-wrap">
+      <canvas id="minimapCanvas" width="208" height="208" aria-label="도시 미니맵 — 장르 지구를 누르면 그곳으로 이동해요"></canvas>
+    </div>
+
+    <!-- 확대/축소/전체보기 -->
+    <div class="zoom-controls" id="zoomControls" aria-label="확대 축소">
+      <button type="button" id="zoomIn" aria-label="확대">+</button>
+      <button type="button" id="zoomOut" aria-label="축소">−</button>
+      <button type="button" id="zoomFit" aria-label="전체 보기">⛶</button>
+    </div>
+
+    <div class="guide-hint" id="guideHint">두 손가락·휠로 확대 · 장르 지판이나 푯말을 눌러 입장해요</div>
+
+    <!-- LOD2 근접 상세 카드 -->
+    <section id="proxCard" class="prox-card" hidden aria-label="게임 푯말 미리보기">
+      <button type="button" class="prox-close" id="proxClose" aria-label="닫기">✕</button>
+      <div class="prox-media" id="proxMedia" data-media="poster">
+        <img id="proxPoster" src="" alt="">
+        <span class="prox-play-icon" id="proxPlayOverlay" aria-hidden="true">▶</span>
+        <span class="prox-preview-tag" id="proxPreviewTag">미리보기</span>
+      </div>
+      <div class="prox-body">
+        <div class="prox-head">
+          <h3 id="proxTitle"></h3>
+          <span class="prox-rating" id="proxRating"></span>
+        </div>
+        <div class="prox-chips" id="proxChips"></div>
+        <p class="prox-tagline" id="proxTagline"></p>
+        <p class="prox-meta" id="proxMeta"></p>
+        <div class="prox-actions">
+          <button type="button" class="btn-prox-play" id="proxPlay">▶ 바로 플레이</button>
+          <button type="button" class="btn-prox-more" id="proxMore">자세히</button>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <aside class="side-panel side-left" aria-label="오늘의 HOT과 신규 입점">
-    <h2 class="side-title">오늘 HOT</h2>
-    <div id="sideHot"></div>
-    <h2 class="side-title">신규 입점</h2>
-    <div id="sideNew"></div>
-  </aside>
-
-  <aside class="side-panel side-right" aria-label="실시간 한줄평">
-    <h2 class="side-title">실시간 한줄평</h2>
-    <ul id="sideFeed" class="feed"></ul>
-  </aside>
-
   <button id="boardChip" class="board-chip" type="button" aria-haspopup="dialog">
-    <span class="board-pin" aria-hidden="true"></span><span id="boardChipText">광장 게시판</span>
+    <span class="board-pin" aria-hidden="true"></span><span id="boardChipText">게시판</span>
   </button>
 
   <button id="hotTicker" class="hot-ticker" type="button" aria-haspopup="dialog">
@@ -87,15 +122,15 @@
       <button class="chip is-on" data-sort="hot" type="button">HOT</button>
       <button class="chip" data-sort="new" type="button">신규</button>
       <button class="chip" data-sort="rating" type="button">평점</button>
-      <button class="chip" data-sort="all" type="button">전체</button>
+      <button class="chip" data-sort="all" type="button">링 순</button>
     </div>
-    <div class="chips chips-genre" id="genreChips" aria-label="장르 필터"></div>
+    <div class="chips chips-genre" id="genreChips" aria-label="장르 지구 필터"></div>
   </div>
   <p class="list-count" id="listCount"></p>
   <div class="card-grid" id="cardGrid"></div>
 </main>
 
-<!-- ============================== 부스 상세 시트 ============================== -->
+<!-- ============================== 게임 상세 시트 ============================== -->
 <section id="boothSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-label="게임 상세">
   <div class="sheet-card">
     <div class="sheet-scroll" id="sheetScroll">
@@ -150,14 +185,28 @@
   </div>
 </section>
 
-<!-- ============================== 광장 게시판 모달 ============================== -->
-<section id="boardModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="광장 게시판">
+<!-- ============================== 게시판 모달 ============================== -->
+<section id="boardModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="도시 게시판">
   <div class="modal-card">
     <div class="modal-head">
-      <h2>광장 게시판</h2>
+      <h2>도시 게시판</h2>
       <button class="icon-btn" data-close="board" type="button" aria-label="닫기">✕</button>
     </div>
     <div class="modal-body" id="boardBody"></div>
+  </div>
+</section>
+
+<!-- ============================== 릴레이 정자 모달 (함께 만드는 게임) ============================== -->
+<section id="relayModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="함께 만드는 게임 — 릴레이 정자">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>함께 만드는 게임</h2>
+        <p class="modal-sub">도시 한가운데 팔각 정자 · 버전이 이어지는 릴레이 계보</p>
+      </div>
+      <button class="icon-btn" data-close="relay" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="relayBody"></div>
   </div>
 </section>
 
@@ -167,7 +216,7 @@
     <div class="modal-head">
       <div>
         <h2>게임 올리기</h2>
-        <p class="modal-sub">AI로 만든 게임을 광장 부스로 — 자동 QA와 사람 심사를 거쳐 입점해요</p>
+        <p class="modal-sub">AI로 만든 게임을 도시 푯말로 — 자동 QA와 사람 심사를 거쳐 입점해요</p>
       </div>
       <button class="icon-btn" data-close="submit" type="button" aria-label="닫기">✕</button>
     </div>
@@ -196,7 +245,7 @@
         </div>
         <div class="field">
           <label for="sTagline">한 줄 소개 <em>*</em> <span class="count" id="sTaglineCount">0/80</span></label>
-          <input id="sTagline" type="text" maxlength="80" placeholder="목록과 부스 말풍선에 보여요 (2~80자, 주소 금지)" autocomplete="off">
+          <input id="sTagline" type="text" maxlength="80" placeholder="목록과 푯말 미리보기에 보여요 (2~80자, 주소 금지)" autocomplete="off">
         </div>
         <div class="field">
           <label for="sDesc">상세 설명 <em>*</em> <span class="count" id="sDescCount">0/2000</span></label>
@@ -204,7 +253,7 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="sGenre">장르 <em>*</em></label>
+            <label for="sGenre">장르(지구) <em>*</em></label>
             <select id="sGenre"></select>
           </div>
           <div class="field">
@@ -241,7 +290,7 @@
 
       <fieldset class="fset">
         <legend>커버 이미지 3종 <em>*</em></legend>
-        <p class="hint">PNG/JPG/WebP · 각 500KB 이하 · 250px로 줄여도 제목·주요 오브젝트가 보여야 해요</p>
+        <p class="hint">PNG/JPG/WebP · 각 500KB 이하 · 가로 커버는 푯말 미리보기와 목록에, 세로 커버는 도시 푯말 포스터에 쓰여요</p>
         <div class="cover-grid">
           <div class="field cov-field">
             <label for="cLand">가로 1280×720 <em>*</em></label>
@@ -292,14 +341,14 @@
       </fieldset>
 
       <fieldset class="fset fset-consent">
-        <legend>리뷰 쇼츠 제작·게재 동의 <span class="muted">(선택 · 권장)</span></legend>
-        <label class="chk chk-row"><input type="checkbox" id="sReviewConsent"> <span>승인 시 자동 QA가 녹화한 실플레이 클립·스크린샷·QA 점수·한줄평을 <b>로댕동</b> 유튜브 쇼츠/티스토리·DD 게임즈 광장에 리뷰용으로 제작·게재하는 것에 동의합니다.</span></label>
-        <p class="hint">동의한 게임만 자동 QA가 15~30초 실플레이 클립을 녹화해요(QA-11). 미동의도 입점은 가능하지만 리뷰·클립 녹화는 제외돼요. 동의는 상태 페이지에서 언제든 철회할 수 있어요.</p>
+        <legend>리뷰 쇼츠·푯말 미리보기 제작·게재 동의 <span class="muted">(선택 · 권장)</span></legend>
+        <label class="chk chk-row"><input type="checkbox" id="sReviewConsent"> <span>승인 시 자동 QA가 녹화한 실플레이 클립·스크린샷·QA 점수·한줄평을 <b>로댕동</b> 유튜브 쇼츠/티스토리·DD 게임즈 도시 푯말의 프리뷰 영상으로 제작·게재하는 것에 동의합니다.</span></label>
+        <p class="hint">동의한 게임만 자동 QA가 15~30초 실플레이 클립을 녹화해 푯말 미리보기 영상으로 연결해요(QA-11). 미동의도 입점은 가능하지만 리뷰·클립 녹화는 제외돼요. 동의는 상태 페이지에서 언제든 철회할 수 있어요.</p>
       </fieldset>
 
       <div class="qa-note">
         <strong>자동 QA 안내</strong>
-        <span>제출하면 ① 모바일 390×844 부팅 ② 콘솔 에러 0 ③ 첫 로딩 용량·시간 ④ 외부 요청·트래커 ⑤ 팝업·이탈 시도 ⑥ iframe sandbox 호환을 자동 점검하고 0~100점 QA 점수 카드를 만들어요. 하드 실패는 보완 요청, 통과하면 사람 심사 후 광장 부스로 입점해요.</span>
+        <span>제출하면 ① 모바일 390×844 부팅 ② 콘솔 에러 0 ③ 첫 로딩 용량·시간 ④ 외부 요청·트래커 ⑤ 팝업·이탈 시도 ⑥ iframe sandbox 호환을 자동 점검하고 0~100점 QA 점수 카드를 만들어요. 하드 실패는 보완 요청, 통과하면 사람 심사 후 장르 지구 푯말로 입점해요.</span>
       </div>
 
       <div class="submit-footer">
@@ -313,7 +362,7 @@
 <!-- ============================== 플레이 오버레이 ============================== -->
 <section id="playOverlay" class="play-overlay" hidden role="dialog" aria-modal="true" aria-label="게임 플레이">
   <div class="play-bar">
-    <button class="btn btn-ghost btn-sm" id="playBack" type="button">← 광장으로</button>
+    <button class="btn btn-ghost btn-sm" id="playBack" type="button">← 도시로</button>
     <span class="play-title" id="playTitle"></span>
     <span class="play-rating" id="playRating"></span>
     <a class="btn-ghost btn-sm play-newtab" id="playNewTab" href="#" target="_blank" rel="noopener">새 탭 ↗</a>

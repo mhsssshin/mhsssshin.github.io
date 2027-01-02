@@ -1,9 +1,25 @@
 import { Game, LocalReview, SeedData } from './types';
-import { GENRES, PALETTE, aiLabel, formatDate, genreLabel } from './constants';
+import { GENRES, aiLabel, formatDate, genreLabel } from './constants';
+import { SECTOR_BY_ID, sectorForGenre } from './city/constants';
 import { HotEntry, bayesRating, computeHot, hotGameSlug, isNew } from './ranking';
+
+export interface PlacementInfo {
+  ring: number;
+  rankInSector: number;
+  sectorId: string;
+  sectorName: string;
+  sectorColor: string;
+  sectorSoft: string;
+  sectorDark: string;
+  rankScore: number;
+}
 
 export interface UIHost {
   refreshPlazaSize(): void;
+  onViewChange?(view: 'plaza' | 'list'): void;
+  focusGame?(slug: string): void;
+  logPlay?(slug: string, source: string): void;
+  placement?(slug: string): PlacementInfo | null;
 }
 
 const LS_VIEW = 'dd_view_v1';
@@ -48,7 +64,7 @@ export class UI {
 
   constructor(seed: SeedData, host: UIHost) {
     this.seed = seed;
-    this.games = [...seed.games].sort((a, b) => a.slot - b.slot);
+    this.games = [...seed.games];
     this.hot = computeHot(this.games, seed.hot_weights);
     this.hotSlug = hotGameSlug(this.games, seed.hot_weights);
     this.nowMs = new Date(seed.generated_at).getTime() || Date.now();
@@ -63,22 +79,19 @@ export class UI {
   }
 
   init() {
-    // 보기 전환 세그먼트
     document.querySelectorAll<HTMLButtonElement>('.seg-btn').forEach((b) => {
       b.addEventListener('click', () => this.setView(b.dataset.view as 'plaza' | 'list'));
     });
-
-    // 게시판 칩 · HOT 티커
     q('#boardChip').addEventListener('click', () => this.openBoard());
-    q('#hotTicker').addEventListener('click', () => this.openBooth(this.hotSlug));
+    q('#hotTicker').addEventListener('click', () => this.focusOrOpen(this.hotSlug));
 
-    // 시트/모달 닫기
     document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => {
       b.addEventListener('click', () => {
         const target = b.dataset.close;
         if (target === 'sheet') this.closeBooth();
         else if (target === 'board') this.closeModal('#boardModal');
         else if (target === 'submit') this.closeModal('#submitModal');
+        else if (target === 'relay') this.closeModal('#relayModal');
         else if (target === 'play') this.closePlay();
       });
     });
@@ -93,6 +106,7 @@ export class UI {
         if (!q('#playOverlay').hidden) { this.closePlay(); return; }
         if (!q('#boothSheet').hidden) { this.closeBooth(); return; }
         if (!q('#submitModal').hidden) { this.closeModal('#submitModal'); return; }
+        if (!q('#relayModal').hidden) { this.closeModal('#relayModal'); return; }
         if (!q('#boardModal').hidden) { this.closeModal('#boardModal'); }
       }
     });
@@ -105,67 +119,38 @@ export class UI {
     this.setView(saved === 'list' ? 'list' : 'plaza', false);
   }
 
+  /** 푯말로 이동(도시) 또는 상세 시트 열기 */
+  focusOrOpen(slug: string) {
+    if (!slug) return;
+    if (this.host.focusGame && document.body.dataset.view === 'plaza') this.host.focusGame(slug);
+    else this.openBooth(slug);
+  }
+
   // ------------------------------------------------------------ static bits
   private renderStatic() {
-    // 사이드 패널
-    const hotBox = q('#sideHot');
-    hotBox.textContent = '';
     const top = this.hot[0] ? this.hot[0].game : this.game(this.hotSlug);
     if (top) {
-      const card = el('button', 'side-card side-card-hot');
-      card.type = 'button';
-      card.addEventListener('click', () => this.openBooth(top.slug));
-      const img = el('img', 'side-thumb');
-      img.src = top.cover; img.alt = ''; img.loading = 'lazy';
-      const txt = el('span', 'side-card-text');
-      txt.append(el('b', '', top.short), el('span', '', `★ ${top.stats.rating.toFixed(1)} · 오늘 ${top.stats.plays_1d}판`));
-      card.append(img, txt);
-      hotBox.append(card);
-    }
-    const newBox = q('#sideNew');
-    newBox.textContent = '';
-    const newest = [...this.games].sort((a, b) => +new Date(b.live_at) - +new Date(a.live_at)).slice(0, 3);
-    for (const g of newest) {
-      const b = el('button', 'side-link');
-      b.type = 'button';
-      b.addEventListener('click', () => this.openBooth(g.slug));
-      b.append(el('span', 'side-dot'), el('span', '', `${g.short}`), el('em', '', isNew(g.live_at, this.nowMs) ? 'NEW' : ''));
-      newBox.append(b);
-    }
-    // 실시간 한줄평 피드
-    const feed = q('#sideFeed');
-    feed.textContent = '';
-    for (const b of this.seed.bubbles.slice(0, 6)) {
-      const g = this.game(b.slug);
-      if (!g) continue;
-      const li = el('li', 'feed-item');
-      const btn = el('button', 'feed-btn');
-      btn.type = 'button';
-      btn.addEventListener('click', () => this.openBooth(g.slug));
-      btn.append(el('span', 'feed-text', normalizeText(b.text)), el('span', 'feed-game', g.short + ' · ' + stars(4.7)));
-      li.append(btn);
-      feed.append(li);
-    }
-
-    // HOT 티커
-    const tg = top;
-    if (tg) {
+      const tg = this.game(top.slug) ?? top;
       q('#tickerName').textContent = `${tg.title} ★${tg.stats.rating.toFixed(1)} · 오늘 ${tg.stats.plays_1d}판`;
     }
     const chipText = document.getElementById('boardChipText');
-    if (chipText) chipText.textContent = `광장 게시판 · 오늘 HOT ${tg ? tg.short : ''}`;
+    if (chipText) chipText.textContent = `게시판 · 오늘 HOT ${top ? top.short : ''}`;
   }
 
   private buildMirrors() {
     const box = q('#boothMirrors');
     box.textContent = '';
     for (const g of this.games) {
-      const b = el('button', '', `${g.title} — ★${g.stats.rating.toFixed(1)} — 상세 보기`);
+      const b = el('button', '', `${g.title} — ★${g.stats.rating.toFixed(1)} — 푯말로 이동`);
       b.type = 'button';
-      b.addEventListener('click', () => this.openBooth(g.slug));
+      b.addEventListener('click', () => this.focusOrOpen(g.slug));
       box.append(b);
     }
-    const board = el('button', '', '광장 게시판 — 오늘 HOT · 주간 TOP 3 보기');
+    const relay = el('button', '', '함께 만드는 게임 — 릴레이 정자 안내');
+    relay.type = 'button';
+    relay.addEventListener('click', () => this.openRelay());
+    box.append(relay);
+    const board = el('button', '', '게시판 — 오늘 HOT · 주간 TOP 3 보기');
     board.type = 'button';
     board.addEventListener('click', () => this.openBoard());
     box.append(board);
@@ -183,18 +168,15 @@ export class UI {
     q('#viewPlaza').hidden = v !== 'plaza';
     q('#viewList').hidden = v !== 'list';
     document.body.dataset.view = v;
-    if (v === 'list') {
-      this.renderList();
-    } else {
-      this.host.refreshPlazaSize();
-    }
+    if (v === 'list') this.renderList();
+    this.host.onViewChange?.(v);
+    if (v === 'plaza') this.host.refreshPlazaSize();
   }
 
   // ------------------------------------------------------------ list view
   private renderList() {
     const grid = q('#cardGrid');
     if (!this.listBuilt) {
-      // 정렬 칩
       document.querySelectorAll<HTMLButtonElement>('#sortChips .chip').forEach((c) => {
         c.addEventListener('click', () => {
           this.sort = c.dataset.sort as typeof this.sort;
@@ -202,13 +184,17 @@ export class UI {
           this.renderList();
         });
       });
-      // 장르 칩
       const gc = q('#genreChips');
       gc.textContent = '';
-      const mk = (key: string, label: string) => {
+      const mk = (key: string, label: string, color?: string) => {
         const b = el('button', 'chip chip-sm', label);
         b.type = 'button';
         b.dataset.genre = key;
+        if (color) {
+          const dot = el('i', 'chip-dot');
+          dot.style.background = color;
+          b.prepend(dot);
+        }
         b.addEventListener('click', () => {
           this.genre = key;
           gc.querySelectorAll('.chip').forEach((x) => x.classList.toggle('is-on', (x as HTMLElement).dataset.genre === key));
@@ -216,27 +202,33 @@ export class UI {
         });
         return b;
       };
-      const allBtn = mk('all', '전체 장르');
+      const allBtn = mk('all', '전체 지구');
       allBtn.classList.add('is-on');
       gc.append(allBtn);
-      for (const [k, label] of Object.entries(GENRES)) gc.append(mk(k, label));
+      for (const [id, sec] of Object.entries(SECTOR_BY_ID)) gc.append(mk(id, sec.name, sec.color));
+      for (const [k, label] of [['rhythm', '리듬'], ['other', '기타']] as [string, string][]) gc.append(mk(k, label, GENRES[k] ? '#B49A80' : undefined));
       this.listBuilt = true;
     }
 
     const hotScore = new Map<string, number>();
     this.hot.forEach((h) => hotScore.set(h.game.slug, h.score));
+    const secOf = (g: Game) => (g.sector && SECTOR_BY_ID[g.sector as keyof typeof SECTOR_BY_ID]) ? SECTOR_BY_ID[g.sector as keyof typeof SECTOR_BY_ID].id : sectorForGenre(g.genre).id;
 
-    let list = this.games.filter((g) => this.genre === 'all' || g.genre === this.genre);
+    let list = this.games.filter((g) => this.genre === 'all' || secOf(g) === this.genre);
     if (this.sort === 'hot') list = [...list].sort((a, b) => (hotScore.get(b.slug) ?? -1) - (hotScore.get(a.slug) ?? -1));
     else if (this.sort === 'new') list = [...list].sort((a, b) => +new Date(b.live_at) - +new Date(a.live_at));
     else if (this.sort === 'rating') list = [...list].sort((a, b) => (bayesRating(b) ?? b.stats.rating) - (bayesRating(a) ?? a.stats.rating));
-    else list = [...list].sort((a, b) => a.slot - b.slot);
+    else list = [...list].sort((a, b) => {
+      const pa = this.host.placement?.(a.slug), pb = this.host.placement?.(b.slug);
+      return (pa?.ring ?? 99) - (pb?.ring ?? 99) || (pa?.rankInSector ?? 99) - (pb?.rankInSector ?? 99);
+    });
 
     grid.textContent = '';
     const count = q('#listCount');
-    count.textContent = `${list.length}개 부스 · 평점·플레이 수는 프로토타입 데모 값`;
+    count.textContent = `${list.length}개 게임 · 인기순으로 로터리 가까운 명당(Ring 1)에 입점 · 평점·플레이 수는 프로토타입 데모 값`;
 
     for (const g of list) {
+      const pl = this.host.placement?.(g.slug) ?? null;
       const card = el('article', 'card');
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
@@ -259,10 +251,17 @@ export class UI {
       const meta = el('div', 'card-meta');
       meta.append(el('span', 'card-rating', `★ ${g.stats.rating.toFixed(1)}`));
       meta.append(el('span', 'card-count', `(${g.stats.review_count})`));
-      meta.append(el('span', 'chip chip-genre', genreLabel(g.genre)));
+      if (pl) {
+        const chip = el('span', 'chip chip-ring', `Ring ${pl.ring} · ${pl.sectorName} ${pl.rankInSector}위`);
+        chip.style.background = pl.sectorSoft;
+        chip.style.color = pl.sectorDark;
+        meta.append(chip);
+      } else {
+        meta.append(el('span', 'chip chip-genre', genreLabel(g.genre)));
+      }
       meta.append(el('span', 'chip chip-ai', `AI: ${g.ai_tools.map(aiLabel).join(', ')}`));
       const foot = el('div', 'card-foot');
-      foot.append(el('span', '', `오늘 ${g.stats.plays_1d}판 · 이번 주 ${g.stats.plays_7d}판`), el('span', 'card-more', '부스 보기 ▶'));
+      foot.append(el('span', '', `오늘 ${g.stats.plays_1d}판 · 이번 주 ${g.stats.plays_7d}판`), el('span', 'card-more', '자세히 보기 ▶'));
       body.append(h3, p, meta, foot);
       card.append(cover, body);
       grid.append(card);
@@ -277,8 +276,7 @@ export class UI {
 
     const section = (title: string, sub?: string) => {
       const sec = el('section', 'board-sec');
-      const h = el('h3', 'board-sec-title', title);
-      sec.append(h);
+      sec.append(el('h3', 'board-sec-title', title));
       if (sub) sec.append(el('p', 'board-sec-sub', sub));
       body.append(sec);
       return sec;
@@ -286,7 +284,7 @@ export class UI {
     const row = (rank: string, g: Game, right: string, note?: string) => {
       const btn = el('button', 'board-row');
       btn.type = 'button';
-      btn.addEventListener('click', () => { this.closeModal('#boardModal'); this.openBooth(g.slug); });
+      btn.addEventListener('click', () => { this.closeModal('#boardModal'); this.focusOrOpen(g.slug); });
       btn.append(el('span', 'board-rank', rank));
       const mid = el('span', 'board-mid');
       mid.append(el('b', '', g.short), el('em', '', note ?? g.tagline));
@@ -294,36 +292,31 @@ export class UI {
       return btn;
     };
 
-    // 오늘 HOT
     const s1 = section('오늘 HOT', '지난 7일 플레이 60% · 리뷰 25% · 평점 15% (매일 00:00 KST 갱신)');
     this.hot.slice(0, 3).forEach((h, i) => {
       s1.append(row(`${i + 1}위`, h.game, `★ ${h.game.stats.rating.toFixed(1)}`, `점수 ${h.score.toFixed(2)} · 7일 ${h.game.stats.plays_7d}판 · 리뷰 ${h.game.stats.reviews_7d}개`));
     });
-    // 주간 TOP 3
     const s2 = section('주간 TOP 3', '지난 7일 플레이 수 기준');
     [...this.games].sort((a, b) => b.stats.plays_7d - a.stats.plays_7d).slice(0, 3).forEach((g, i) => {
       s2.append(row(`${i + 1}위`, g, `${g.stats.plays_7d}판`, `오늘 ${g.stats.plays_1d}판 · ★ ${g.stats.rating.toFixed(1)}`));
     });
-    // 신규 입점
-    const s3 = section('신규 입점', '최근 7일 안에 문을 연 부스');
+    const s3 = section('신규 입점', '최근 7일 안에 문을 연 게임');
     [...this.games].sort((a, b) => +new Date(b.live_at) - +new Date(a.live_at)).filter((g) => isNew(g.live_at, this.nowMs)).slice(0, 4).forEach((g) => {
       s3.append(row('NEW', g, formatDate(g.live_at), g.tagline));
     });
-    // 로댕동 픽
     const picks = this.games.filter((g) => g.weekly_pick);
     if (picks.length) {
-      const s4 = section('로댕동 픽', '로댕동이 골라 리뷰로 소개하는 부스');
+      const s4 = section('로댕동 픽', '로댕동이 골라 리뷰로 소개하는 게임');
       picks.forEach((g) => s4.append(row('픽', g, `★ ${g.stats.rating.toFixed(1)}`, g.tagline)));
     }
-    // 최근 한줄평
-    const s5 = section('최근 한줄평', '광장에 울린 한마디');
+    const s5 = section('최근 한마디', '도시에 울린 한줄평');
     const ul = el('ul', 'board-feed');
     for (const b of this.seed.bubbles.slice(0, 6)) {
       const g = this.game(b.slug);
       const li = el('li');
       const btn = el('button', 'feed-btn');
       btn.type = 'button';
-      btn.addEventListener('click', () => { this.closeModal('#boardModal'); this.openBooth(b.slug); });
+      btn.addEventListener('click', () => { this.closeModal('#boardModal'); this.focusOrOpen(b.slug); });
       btn.append(el('span', 'feed-text', `“${normalizeText(b.text)}”`), el('span', 'feed-game', g ? g.short : b.slug));
       li.append(btn);
       ul.append(li);
@@ -347,6 +340,68 @@ export class UI {
     if (!document.querySelector('.modal:not([hidden]), .sheet:not([hidden])')) document.body.classList.remove('modal-open');
   }
 
+  // ------------------------------------------------------------ relay pavilion modal
+  openRelay() {
+    const body = q('#relayBody');
+    body.textContent = '';
+    const seedGame = this.hot[0]?.game ?? this.game(this.hotSlug) ?? this.games[0];
+    const pl = seedGame ? this.host.placement?.(seedGame.slug) ?? null : null;
+
+    const intro = el('div', 'relay-intro');
+    intro.append(
+      el('p', 'relay-lead', '도시 한가운데 팔각 정자에는 주민들이 함께 키우는 「함께 만드는 게임」이 살아요.'),
+      el('p', 'relay-desc', '누군가 만든 씨앗 게임(V1)에 다른 사람이 아이디어와 버전을 얹어 V2, V3…로 이어 가는 릴레이 계보의 무대예요. 푯말 게시판에서 1위를 달리는 게임도 결국 이 정자의 씨앗에서 출발했어요.'),
+    );
+    body.append(intro);
+
+    // 계보도(현재 V1까지)
+    const tree = el('div', 'relay-line');
+    const steps = ['V1 씨앗', 'V2 바통', 'V3 바통', '…'];
+    steps.forEach((t, i) => {
+      const node = el('span', `relay-node${i === 0 ? ' is-on' : ''}`, t);
+      tree.append(node);
+      if (i < steps.length - 1) tree.append(el('span', 'relay-arrow', '→'));
+    });
+    body.append(tree);
+
+    if (seedGame) {
+      const card = el('div', 'relay-seed');
+      const img = el('img', 'relay-seed-cover');
+      img.src = seedGame.cover; img.alt = `${seedGame.title} 커버`;
+      const info = el('div', 'relay-seed-info');
+      const badge = el('span', 'relay-badge', '오늘의 씨앗 게임 V1');
+      const h3 = el('h3', '', seedGame.title);
+      const tag = el('p', '', seedGame.tagline);
+      const meta = el('p', 'relay-seed-meta', `★ ${seedGame.stats.rating.toFixed(1)} (${seedGame.stats.review_count}) · 이번 주 ${seedGame.stats.plays_7d}판${pl ? ` · Ring ${pl.ring} · ${pl.sectorName} ${pl.rankInSector}위` : ''}`);
+      const btns = el('div', 'relay-seed-btns');
+      const play = el('button', 'btn btn-play btn-sm', '▶ 바로 플레이');
+      play.addEventListener('click', () => { this.closeModal('#relayModal'); this.host.focusGame ? this.focusOrOpen(seedGame.slug) : this.openBooth(seedGame.slug); });
+      const detail = el('button', 'btn btn-ghost btn-sm', '자세히 보기');
+      detail.addEventListener('click', () => { this.closeModal('#relayModal'); this.openBooth(seedGame.slug); });
+      btns.append(play, detail);
+      info.append(badge, h3, tag, meta, btns);
+      card.append(img, info);
+      body.append(card);
+    }
+
+    const note = el('div', 'relay-next');
+    note.append(
+      el('strong', '', '바통 잇기(Fork) · 버전 비교 · 가지 투표는 다음 업데이트(v2.0)에서 열려요'),
+      el('span', '', '지금은 각 게임 푯말에서 바로 플레이하고, 「+ 게임 올리기」로 새 씨앗을 심을 수 있어요.'),
+    );
+    body.append(note);
+    const actions = el('div', 'relay-actions');
+    const goSubmit = el('button', 'btn btn-primary btn-sm', '+ 내 게임으로 새 씨앗 심기');
+    goSubmit.addEventListener('click', () => {
+      this.closeModal('#relayModal');
+      (document.getElementById('btnOpenSubmit') as HTMLButtonElement | null)?.click();
+    });
+    actions.append(goSubmit);
+    body.append(actions);
+
+    this.openModal('#relayModal');
+  }
+
   // ------------------------------------------------------------ booth sheet
   openBooth(slug: string) {
     const g = this.game(slug);
@@ -360,7 +415,15 @@ export class UI {
     q('#sheetTitle').textContent = g.title;
     const pills = q('#sheetPills');
     pills.textContent = '';
-    pills.append(el('span', 'pill pill-genre', genreLabel(g.genre)));
+    const pl = this.host.placement?.(slug) ?? null;
+    if (pl) {
+      const sp = el('span', 'pill', `${pl.sectorName} · Ring ${pl.ring}${pl.rankInSector === 1 ? ' 명당' : ''}`);
+      sp.style.background = pl.sectorSoft; sp.style.color = pl.sectorDark;
+      pills.append(sp);
+      pills.append(el('span', 'pill pill-rank', `${pl.sectorName} ${pl.rankInSector}위 · 점수 ${pl.rankScore.toFixed(1)}`));
+    } else {
+      pills.append(el('span', 'pill pill-genre', genreLabel(g.genre)));
+    }
     pills.append(el('span', 'pill pill-ai', `AI: ${g.ai_tools.map(aiLabel).join(', ')}`));
     if (g.slug === this.hotSlug) pills.append(el('span', 'pill pill-hot', '오늘 HOT'));
     if (g.weekly_pick) pills.append(el('span', 'pill pill-pick', '로댕동 픽'));
@@ -371,7 +434,6 @@ export class UI {
     q('#sheetCount').textContent = `(${g.stats.review_count}표)`;
     q('#sheetPlays').textContent = `오늘 ${g.stats.plays_1d}판 · 이번 주 ${g.stats.plays_7d}판`;
 
-    // 태그 반응 top 3
     const rx = q('#sheetReactions');
     rx.textContent = '';
     const totalRe = g.stats.reactions.reduce((s, r) => s + r.count, 0) || 1;
@@ -386,31 +448,21 @@ export class UI {
       rx.append(rowEl);
     });
 
-    // 메타
     const meta = q('#sheetMeta');
     meta.textContent = '';
-    const addMeta = (k: string, v: string) => {
-      meta.append(el('dt', '', k), el('dd', '', v));
-    };
+    const addMeta = (k: string, v: string) => { meta.append(el('dt', '', k), el('dd', '', v)); };
     addMeta('조작법', g.controls);
     addMeta('제작자', g.creator);
     addMeta('입점', `${formatDate(g.live_at)} · ${g.certificate_no}`);
     addMeta('태그', g.tags.map((t) => '#' + t).join(' '));
 
-    // 리뷰 목록
     this.renderSheetReviews(g);
+    (q<HTMLAnchorElement>('#sheetNewTab')).href = g.play_url;
 
-    const newTab = q<HTMLAnchorElement>('#sheetNewTab');
-    newTab.href = g.play_url;
-
-    // 시트 열기
     sheet.hidden = false;
     document.body.classList.add('modal-open');
     requestAnimationFrame(() => sheet.classList.add('is-open'));
-    const body = q('#sheetScroll');
-    body.scrollTop = 0;
-
-    // 로컬 리뷰 폼 초기화
+    q('#sheetScroll').scrollTop = 0;
     this.resetReviewForm();
   }
 
@@ -452,12 +504,10 @@ export class UI {
   }
 
   private bindSheetActions() {
-    q('#sheetPlay').addEventListener('click', () => this.openPlay(this.currentSlug));
+    q('#sheetPlay').addEventListener('click', () => this.openPlay(this.currentSlug, 'sheet'));
     q('#sheetReport').addEventListener('click', () => {
       this.toast('신고가 접수됐어요 — 운영자가 확인할게요 (프로토타입 · 로컬)');
     });
-
-    // 별점 버튼
     const starBox = q('#reviewStars');
     starBox.textContent = '';
     for (let i = 1; i <= 5; i++) {
@@ -471,7 +521,6 @@ export class UI {
       });
       starBox.append(b);
     }
-    // 태그
     const tagBox = q('#reviewTags');
     tagBox.textContent = '';
     const tags = [['fun', '재밌음'], ['addictive', '중독성'], ['art', '아트 좋음'], ['mobile_awkward', '모바일 불편'], ['bug', '버그'], ['hard', '어려움'], ['unclear', '설명 부족']];
@@ -505,7 +554,6 @@ export class UI {
       this.localReviews = this.localReviews.filter((r) => r.slug !== slug);
       this.localReviews.push(rec);
       try { localStorage.setItem(LS_REVIEWS, JSON.stringify(this.localReviews)); } catch { /* ignore */ }
-      // 데모: 화면 평점에도 살짝 반영
       const n = g.stats.review_count;
       const avg = g.stats.rating;
       g.stats.rating = Math.round(((avg * n + rec.rating) / (n + 1)) * 10) / 10;
@@ -520,10 +568,11 @@ export class UI {
   // ------------------------------------------------------------ play overlay
   private playSlug = '';
 
-  openPlay(slug: string) {
+  openPlay(slug: string, source = 'plaza') {
     const g = this.game(slug);
     if (!g) return;
     this.playSlug = slug;
+    this.host.logPlay?.(slug, source);
     this.closeBooth();
     const overlay = q('#playOverlay');
     q('#playTitle').textContent = g.title;
@@ -534,7 +583,7 @@ export class UI {
     const frame = q<HTMLIFrameElement>('#playFrame');
     frame.src = g.play_url;
     frame.onload = () => { loading.hidden = true; };
-    q('#playNewTab').href = g.play_url;
+    (q<HTMLAnchorElement>('#playNewTab')).href = g.play_url;
     window.setTimeout(() => { if (!q('#playOverlay').hidden) loading.classList.add('is-slow'); }, 1800);
     overlay.hidden = false;
     document.body.classList.add('modal-open');
@@ -544,8 +593,7 @@ export class UI {
     const overlay = q('#playOverlay');
     if (overlay.hidden) return;
     overlay.hidden = true;
-    const frame = q<HTMLIFrameElement>('#playFrame');
-    frame.src = 'about:blank';
+    q<HTMLIFrameElement>('#playFrame').src = 'about:blank';
     document.body.classList.remove('modal-open');
     this.host.refreshPlazaSize();
   }
@@ -555,7 +603,7 @@ export class UI {
     for (const g of this.games) if (!order.includes(g.slug)) order.push(g.slug);
     const idx = order.indexOf(this.playSlug);
     const next = order[(idx + 1) % order.length];
-    if (next) this.openPlay(next);
+    if (next) this.openPlay(next, 'next');
   }
 
   bindPlayButtons() {
@@ -564,7 +612,6 @@ export class UI {
     q('#playCancel').addEventListener('click', () => this.closePlay());
   }
 
-  // ------------------------------------------------------------ toast
   toast(msg: string) {
     const t = q('#toast');
     t.textContent = msg;
