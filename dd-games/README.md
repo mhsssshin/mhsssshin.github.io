@@ -6,6 +6,24 @@
 
 기준 컨셉: `work/dd-games-concepts/concept-c-2d-sidescroll-v2.png` (2027-01-02 MH가 최종 공간 구조로 확정)
 
+## 2027-01-03 새벽 패치 — `.zip` 빌드 업로드 · 커버 3규격 · 격리 호스팅 · 심사 생명주기 · AI 가이드
+
+> MH 지시: "아직도 등록 페이지보면 URL이 있는데?" · "크레이지게임즈나 포키 시스템의 게임 등록 - 심사 - 승인 체계를 만들어줘".
+> 설계서 전문: `work/rodangdong-ai-hub/playbooks/dd-games-zip-upload-spec.md`
+
+- **#dev 는 100% 파일 업로드 UI** — `play_url`·포스터 URL 입력칸 삭제.
+  - **게임 빌드 `.zip` 드래그앤드롭** (`src/zip.ts` — 의존성 0 중앙 디렉터리 파서): `.zip`·`PK` 시그니처 · **25MB 이하** · **`index.html` 루트** (폴더 한 겹이면 안내) · 정적 **화이트리스트**(`html js css png webp jpg svg json mp3 ogg wav woff2 …`) · 위험 확장자(`exe php sh bat …`) 차단 · `../` 경로 이탈·암호화·ZIP64 차단 · ≤600파일·해제 ≤150MB · SHA-256. 통과 시 `파일 수·용량·✓ index.html 루트` 요약 카드.
+  - **커버 3규격 업로드** (`src/covers.ts`): 가로 `16:9`(1280×720) · 세로 CRT `2:3`(800×1200) · 정사각 `1:1`(800×800). 원본 PNG/JPG/WebP ≤3MB, 비율 ±2% 검사 → 규격 캔버스로 WebP 재인코딩 → 즉시 미리보기. 비율이 다르면 예: `16:9 비율이어야 해요 — 지금 이미지는 1000×1000`.
+  - **임시 저장(draft) · 검수 요청(submitted) · 재제출 · 불러와서 이어서 작성**.
+  - **신청 내역 4단계 타임라인**: `등록 → 1차 자동 QA → 2차 AI 심사 → 최종 승인` (완료✓·진행·실패✕·대기, 점수·FPS·에러·2차 점수/통과권고/레드플래그·반려 사유·재제출 버튼).
+  - **「🤖 AI로 1분 만에 올리는 법」 가이드 카드**: 3단계 칩(① 프롬프트 복사 → ② AI에 붙여넣기 → ③ 파일 올리고 심사 요청) · 프롬프트 박스 · **📋 AI 프롬프트 복사**(복사 시 `복사됐어요! Claude Code · Cursor · Codex에 붙여넣어 보세요`) · `agent-guide.md ↗` `llms.txt ↗` 링크.
+- **#admin**: `.zip` 카드에 빌드 버전·불변 스냅샷 · build.zip 용량·파일 수·해제 용량 · SHA-256 · **격리 URL** · **커버 3규격 미리보기**. 승인 라벨 `승인 — v{n} 라이브 스위칭` / `승인 — 라이브 입점 (v{n})`. 기존 승인 3건(레거시 URL) 무손상.
+- **Supabase (`supabase/020_dd_builds_storage.sql` 적용)**: `dd_builds` 불변 스냅샷(UNIQUE(slug,version)) · `dd_submissions`/`dd_games` 빌드·커버 컬럼 · 상태 `draft·submitted·in_review` 확장 · 트리거 `dd_register_build()` · RPC `dd_next_build_version`·`dd_isolated_play_url`·`dd_mark_in_review`·`dd_attach_qa_run`·`dd_review_submission`(빌드면 `play_url=격리 URL`, 이전 live→archived, 새 빌드→live).
+- **Storage (Supabase 1GB · 카드 ₩0)**: `dd-builds`(비공개 25MB zip) · `dd-covers`(공개 3MB 이미지). 경로 `{owner_id}/{slug}/v{n}/build.zip` · `…/cover-{wide,portrait,square}.webp`. 인증 사용자는 본인 폴더만 INSERT, 고아(미참조)만 DELETE — 참조된 빌드는 불변.
+- **격리 호스팅 `https://ddgames-play.pages.dev/g/{slug}/v{n}/`** (Cloudflare Pages 프로젝트 `ddgames-play` · `scripts/publish_build.py`): 메인(`ddgames-kr.pages.dev`)과 다른 사이트 → 메인 localStorage(로그인 세션)·쿠키 차단. `src/ui.ts` iframe 은 이 호스트에만 `allow-same-origin` 허용. `_headers` nosniff·no-referrer·noindex.
+- **스크립트**: `scripts/auto_qa.py --zip/--zip-url`(비공개 버킷에서 받아 안전 해제 → 로컬 HTTP 서버 → 실측) · `scripts/batch_review.py`(submitted 대기열·빌드 `--zip-url`·tier2 후 `in_review`) · `scripts/publish_build.py`(해제→`work/dd-games-play`→wrangler, `--remove`).
+- **AI 에이전트 가이드(공개)**: 루트 `llms.txt` · `agent-guide.md` (규격·심사·셀프 체크리스트, 시크릿·내부 정보 0건) → 두 호스트 `/llms.txt`·`/agent-guide.md`.
+- **검증**: `work/dd-games-hall/e2e/zip_e2e.py` **50/50 PASS** · 실계정 `.zip` 업로드 → auto_qa 100점 → 격리 배포 200 → 승인 `DD-2027-0004` → v2 스위칭(v1 archived) → 정리 후 기준선 복구(dd_games 3 · dd_submissions 3 · dd_builds 0 · leaderboards 29 · seq 3). 스크린샷 `work/dd-games-hall/shots/dev-*.png`.
 
 ## 2027-01-02 밤 패치 — 실DB 전환 (개발자 센터 · 관리자 심사함 · 자동 QA 파이프라인)
 

@@ -14,7 +14,7 @@ import { GENRES } from './constants';
 const BASE = DD_SUPABASE_URL.replace(/\/+$/, '');
 const ANON = DD_SUPABASE_ANON_KEY;
 
-export type SubmissionStatus = 'pending' | 'qa_running' | 'qa_passed' | 'qa_failed' | 'approved' | 'rejected';
+export type SubmissionStatus = 'draft' | 'submitted' | 'pending' | 'qa_running' | 'qa_passed' | 'qa_failed' | 'in_review' | 'approved' | 'rejected';
 
 export interface SubmissionPayload {
   slug: string;
@@ -32,6 +32,8 @@ export interface SubmissionPayload {
   ai_tools: string[];
   creator: string;
   allow_youtube_review: boolean;
+  submission_kind?: 'zip' | 'url';
+  build_version?: number | null;
 }
 
 export interface DdGameRow {
@@ -59,6 +61,12 @@ export interface DdGameRow {
   approved_at: string;
   live_at: string;
   admin_note?: string | null;
+  live_build_id?: string | null;
+  build_version?: number | null;
+  build_zip_path?: string | null;
+  cover_wide_url?: string | null;
+  cover_portrait_url?: string | null;
+  cover_square_url?: string | null;
 }
 
 export interface DdMetricsRow {
@@ -97,6 +105,32 @@ export interface DdSubmissionRow {
   admin_note: string | null;
   created_at: string;
   updated_at: string;
+  submission_kind?: 'zip' | 'url';
+  build_id?: string | null;
+  build_version?: number | null;
+  build_zip_path?: string | null;
+  build_zip_sha256?: string | null;
+  build_zip_bytes?: number | null;
+  build_file_count?: number | null;
+  build_uncompressed_bytes?: number | null;
+  cover_wide_url?: string | null;
+  cover_portrait_url?: string | null;
+  cover_square_url?: string | null;
+}
+
+export interface SubmissionInsert {
+  status?: 'draft' | 'submitted';
+  game_payload: SubmissionPayload;
+  submission_kind?: 'zip' | 'url';
+  build_version?: number | null;
+  build_zip_path?: string | null;
+  build_zip_sha256?: string | null;
+  build_zip_bytes?: number | null;
+  build_file_count?: number | null;
+  build_uncompressed_bytes?: number | null;
+  cover_wide_url?: string | null;
+  cover_portrait_url?: string | null;
+  cover_square_url?: string | null;
 }
 
 export interface DdQaRunRow {
@@ -183,6 +217,10 @@ export function friendlyError(e: unknown): string {
     if (m === 'SLUG_TAKEN') return '이 슬러그는 이미 다른 게임이 쓰고 있어요.';
     if (m === 'INVALID_SLUG') return '슬러그 형식이 올바르지 않아요 (영문 소문자·숫자·하이픈 2~30자).';
     if (m === 'SUBMISSION_NOT_FOUND') return '신청 건을 찾을 수 없어요.';
+    if (m === 'BAD_BUILD_PATH') return '빌드 저장 경로가 올바르지 않아요. 다시 시도해 주세요.';
+    if (m === 'BUILD_VERSION_REQUIRED') return '빌드 버전이 없어요. 다시 시도해 주세요.';
+    if (m === 'OWNER_REQUIRED') return '로그인 세션을 확인해 주세요.';
+    if (m === 'INVALID_PLAY_URL') return '플레이 주소가 올바르지 않아요.';
     return (m || '요청에 실패했어요') + ` (HTTP ${e.status}${e.code ? ' · ' + e.code : ''})`;
   }
   return '요청에 실패했어요. 잠시 후 다시 시도해 주세요.';
@@ -418,21 +456,93 @@ export async function getMyQaRuns(token: string): Promise<DdQaRunRow[]> {
   return rest<DdQaRunRow[]>('dd_qa_runs?select=*&order=checked_at.desc', { token });
 }
 
-export async function createSubmission(token: string, userId: string, payload: SubmissionPayload): Promise<DdSubmissionRow> {
-  // 같은 슬러그의 진행 중 신청이 있으면 친절하게 막는다 (pending/qa_running/qa_passed)
+export async function createSubmission(token: string, userId: string, ins: SubmissionInsert): Promise<DdSubmissionRow> {
+  // 같은 슬러그의 진행 중 신청이 있으면 친절하게 막는다 (draft/submitted/pending/qa_running/qa_passed/in_review)
   const existing = await rest<DdSubmissionRow[]>(
     `dd_submissions?owner_id=eq.${encodeURIComponent(userId)}&select=id,status,game_payload&order=submitted_at.desc&limit=50`,
     { token },
   );
   const dup = (existing || []).find((s) =>
-    ['pending', 'qa_running', 'qa_passed'].includes(s.status) && String(s.game_payload?.slug || '').toLowerCase() === payload.slug.toLowerCase());
-  if (dup) throw new DbError('같은 슬러그의 신청이 이미 심사 중이에요', 409, 'DUPLICATE_PENDING');
+    ['draft', 'submitted', 'pending', 'qa_running', 'qa_passed', 'in_review'].includes(s.status)
+    && String(s.game_payload?.slug || '').toLowerCase() === String(ins.game_payload.slug || '').toLowerCase());
+  if (dup) {
+    throw new DbError(
+      dup.status === 'draft'
+        ? '같은 슬러그의 임시 저장이 있어요 — 신청 내역에서 불러와 이어서 제출해 주세요.'
+        : '같은 슬러그의 신청이 이미 심사 중이에요',
+      dup.status === 'draft' ? 409 : 409,
+      dup.status === 'draft' ? 'DUPLICATE_DRAFT' : 'DUPLICATE_PENDING',
+    );
+  }
   return rest<DdSubmissionRow>('dd_submissions', {
     method: 'POST',
     token,
     prefer: 'return=representation',
-    body: { owner_id: userId, game_payload: payload, status: 'pending' },
+    body: { owner_id: userId, ...ins },
   }).then((r) => (Array.isArray(r) ? r[0] : r) as DdSubmissionRow);
+}
+
+/** 임시 저장(draft) 행을 제출(submitted)로 전환하거나 초안을 수정한다 (RLS: 본인 + status='draft' 만) */
+export async function updateDraftSubmission(token: string, id: string, patch: Partial<SubmissionInsert>): Promise<DdSubmissionRow> {
+  const r = await rest<DdSubmissionRow[]>(`dd_submissions?id=eq.${encodeURIComponent(id)}&status=eq.draft`, {
+    method: 'PATCH',
+    token,
+    prefer: 'return=representation',
+    body: patch,
+  });
+  const row = Array.isArray(r) ? r[0] : (r as unknown as DdSubmissionRow);
+  if (!row || !row.id) throw new DbError('임시 저장 신청을 찾지 못했어요 (이미 제출됐거나 삭제됨)', 404, 'DRAFT_NOT_FOUND');
+  return row;
+}
+
+// ---------------------------------------------------------------- builds · storage (2027-01-03)
+/** 다음 불변 빌드 버전 번호 (RPC dd_next_build_version · slug 전역 기준) */
+export async function nextBuildVersion(token: string, slug: string): Promise<number> {
+  const v = await rest<number>('rpc/dd_next_build_version', { method: 'POST', token, body: { p_slug: slug } });
+  const n = Number(v);
+  if (!isFinite(n) || n < 1) throw new DbError('버전 번호를 받지 못했어요', 500, 'BAD_VERSION');
+  return Math.floor(n);
+}
+
+export const DD_STORAGE = { builds: 'dd-builds', covers: 'dd-covers' } as const;
+
+/** 공개 버킷(dd-covers) 오브젝트 URL */
+export function storagePublicUrl(bucket: string, path: string): string {
+  return `${BASE}/storage/v1/object/public/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+/**
+ * 인증 세션으로 Storage 오브젝트 업로드. 경로 규칙: {owner_id}/{slug}/v{n}/{filename}
+ * - replaceOrphan=true 이면, 앞선 실패한 업로드가 남긴 “아직 DB가 참조하지 않는” 고아 객체(409 Duplicate)를 지우고 다시 올린다.
+ *   (승인·제출로 참조된 객체는 Storage RLS 가 삭제를 막는다 — 불변)
+ */
+export async function uploadStorageObject(
+  bucket: string, path: string, blob: Blob, token: string, contentType: string, replaceOrphan = true,
+): Promise<void> {
+  const url = `${BASE}/storage/v1/object/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const put = async (): Promise<Response> => {
+    try {
+      return await fetch(url, {
+        method: 'POST',
+        headers: { apikey: ANON, Authorization: `Bearer ${token}`, 'Content-Type': contentType, 'x-upsert': 'false' },
+        body: blob,
+      });
+    } catch {
+      throw new DbError('네트워크에 연결하지 못했어요', 0, 'NETWORK');
+    }
+  };
+  let res = await put();
+  // Storage 는 중복을 HTTP 400 + 본문 statusCode 409("The resource already exists") 로 돌려준다.
+  if (!res.ok && (res.status === 409 || res.status === 400) && replaceOrphan) {
+    // 고아 객체 삭제 시도(RLS: 본인 폴더 + 미참조만) 후 한 번 더
+    try { await fetch(url, { method: 'DELETE', headers: { apikey: ANON, Authorization: `Bearer ${token}` } }); } catch { /* noop */ }
+    res = await put();
+  }
+  if (!res.ok) {
+    let msg = '', code = '';
+    try { const j = (await res.json()) as { message?: string; error?: string; statusCode?: string }; msg = j.message || j.error || ''; code = j.statusCode || j.error || ''; } catch { /* noop */ }
+    throw new DbError(msg || `업로드 실패 (${res.status})`, res.status, code);
+  }
 }
 
 // ---------------------------------------------------------------- admin review

@@ -502,19 +502,34 @@ def normalize_tier2(raw, sub, job_id='', cost_usd=None, engine=None):
 
 
 # --------------------------------------------------------------------------- 1차 auto_qa
-def run_auto_qa(play_url, timeout_s=200):
+def run_auto_qa(play_url, timeout_s=200, build_zip_path=None):
+    """build_zip_path 가 있으면(불변 .zip 빌드) 압축을 해제한 격리 폴더에서 실측한다(--zip-url)."""
     env = dict(os.environ)
     libdir = '/workspace/.cache/syslibs/usr/lib/x86_64-linux-gnu'
     if os.path.isdir(libdir):
         env['LD_LIBRARY_PATH'] = libdir + (':' + env['LD_LIBRARY_PATH'] if env.get('LD_LIBRARY_PATH') else '')
     with tempfile.TemporaryDirectory(prefix='dd_autoqa_') as td:
         out = os.path.join(td, 'qa.json')
-        cmd = [sys.executable, str(AUTO_QA_PATH), '--url', play_url, '--out', out]
+        if build_zip_path:
+            cmd = [sys.executable, str(AUTO_QA_PATH), '--zip-url', build_zip_path, '--out', out]
+        else:
+            cmd = [sys.executable, str(AUTO_QA_PATH), '--url', play_url, '--out', out]
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_s)
         if r.returncode != 0:
             raise RuntimeError(f'auto_qa 실패(code {r.returncode}): {(r.stderr or r.stdout)[-400:]}')
         with open(out, encoding='utf-8') as f:
             return json.load(f)
+
+
+def patch_build_status(sub, status):
+    """불변 빌드 스냅샷(dd_builds) 상태도 함께 동기화 (service_role 키 · 실패는 무시)."""
+    bid = sub.get('build_id')
+    if not bid:
+        return
+    try:
+        sb(f"/rest/v1/dd_builds?id=eq.{bid}&status=not.in.(live,archived,rejected)", 'PATCH', {'status': status}, prefer='return=minimal')
+    except Exception as e:
+        eprint(f'[warn] dd_builds 상태 동기화 실패: {e}')
 
 
 def save_tier1(sub, res):
@@ -534,6 +549,7 @@ def save_tier1(sub, res):
     inserted = sb('/rest/v1/dd_qa_runs', 'POST', row, prefer='return=representation')
     new_status = 'qa_passed' if res.get('passed') else 'qa_failed'
     sb(f"/rest/v1/dd_submissions?id=eq.{sub['id']}&status=not.in.(approved,rejected)", 'PATCH', {'status': new_status}, prefer='return=minimal')
+    patch_build_status(sub, new_status)
     return inserted[0] if isinstance(inserted, list) and inserted else inserted, new_status
 
 
@@ -559,6 +575,12 @@ def save_tier2(sub, tier2, tier1_run):
         'checked_at': iso_now(),
     }
     inserted = sb('/rest/v1/dd_qa_runs', 'POST', row, prefer='return=representation')
+    # 2차 AI 심사 결과 적재 완료 → in_review(관리자 최종 결정 대기)로 전환
+    try:
+        sb(f"/rest/v1/dd_submissions?id=eq.{sub['id']}&status=eq.qa_passed", 'PATCH', {'status': 'in_review'}, prefer='return=minimal')
+        patch_build_status(sub, 'in_review')
+    except Exception as e:
+        eprint(f'[warn] in_review 전환 실패: {e}')
     return inserted[0] if isinstance(inserted, list) and inserted else inserted
 
 
@@ -568,7 +590,7 @@ def build_queue(subs, qa_map, args):
     pending, tier2_need = [], []
     for s in subs:
         runs = qa_map.get(s['id'], [])
-        if s.get('status') == 'pending':
+        if s.get('status') in ('pending', 'submitted'):
             pending.append(('pending', s))
         elif s.get('status') == 'qa_passed' and not has_tier2(runs):
             tier2_need.append(('tier2', s))
@@ -709,7 +731,7 @@ def cmd_dry_run(args):
     for i, (kind, s) in enumerate(queue):
         pl = s.get('game_payload') or {}
         mark = '→ 2차 ai_gw' if kind == 'tier2' else '→ 1차 auto_qa' + (' → 2차 ai_gw(통과 시)' if True else '')
-        print(f'  {i + 1}. [{kind}] {pl.get("slug")} — {pl.get("title")} ({pl.get("genre")}/{pl.get("orientation")}) {pl.get("play_url")} {mark}')
+        print(f'  {i + 1}. [{kind}] {pl.get("slug")} — {pl.get("title")} ({pl.get("genre")}/{pl.get("orientation")}) {s.get("build_zip_path") or pl.get("play_url")} {mark}')
     if not queue:
         print('  (대기 건 없음 — 스케줄 실행이라면 [silent] 종료)')
     if queue:
@@ -781,8 +803,8 @@ def cmd_run(args):
             if kind == 'pending':
                 # 1차 auto_qa
                 try:
-                    print(f'[1차 QA] {slug} — {pl.get("play_url")}')
-                    res = run_auto_qa(pl.get('play_url', ''))
+                    print(f'[1차 QA] {slug} — {sub.get("build_zip_path") or pl.get("play_url")}')
+                    res = run_auto_qa(pl.get('play_url', ''), build_zip_path=sub.get('build_zip_path'))
                     row, new_status = save_tier1(sub, res)
                     print(f'  → {res.get("score")}점 {"통과" if res.get("passed") else "실패"} (fps {res.get("fps_avg")} · 에러 {res.get("console_errors")} · 로드 {res.get("load_ms")}ms · 모바일 {"OK" if res.get("mobile_ok") else "NG"}) → status {new_status}')
                     batch['items'][sid] = {'slug': slug, 'title': title, 'kind': 'tier1', 'status': new_status, 'qa_run_id': (row or {}).get('id'), 'at': iso_now()}

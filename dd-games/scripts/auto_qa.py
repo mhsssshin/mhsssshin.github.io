@@ -13,10 +13,96 @@ Playwright 로 게임 `play_url` 에 접속해 실측한다:
   SUPABASE_URL=... SUPABASE_ACCESS_TOKEN=<admin JWT> python3 scripts/auto_qa.py --url ... --submission-id <uuid> --post
 
 --sql-out 은 Supabase SQL Editor / psql 에서 dd_qa_runs 적재 + dd_submissions 상태 갱신용 INSERT/UPDATE 문을 만든다.
---post 는 관리자(또는 서비스) 세션으로 RPC dd_attach_qa_run 을 호출한다(토큰은 환경변수로만 받고 출력하지 않는다).
+
+.zip 빌드 검사 (2027-01-03)
+  python3 scripts/auto_qa.py --zip ./game-build.zip --out qa.json
+  python3 scripts/auto_qa.py --zip-url "<owner_id>/<slug>/v1/build.zip" --submission-id <uuid> --out qa.json
+    → 압축을 안전하게 해제한 임시 격리 폴더에서 로컬 HTTP 서버를 띄워 실측한다(같은 검사 항목·배점).
+    → --zip-url 은 Storage `dd-builds` 버킷 경로(또는 전체 URL). 비공개 버킷 읽기는 SUPABASE_DD_SECRET_KEY(환경변수)만 사용.
 """
-import argparse, json, os, sys, time, urllib.request
+import argparse, functools, http.server, json, os, re, shutil, socketserver, sys, tempfile, threading, time, urllib.request, zipfile
 from datetime import datetime, timezone
+
+# .zip 빌드 안전 해제 규칙 (agent-guide.md 와 동일)
+ZIP_MAX_BYTES = 25 * 1024 * 1024
+ZIP_MAX_FILES = 600
+ZIP_MAX_UNCOMPRESSED = 150 * 1024 * 1024
+ZIP_ALLOWED_EXT = {
+    'html', 'htm', 'js', 'mjs', 'css', 'json', 'txt', 'map', 'wasm',
+    'png', 'webp', 'jpg', 'jpeg', 'gif', 'svg', 'ico',
+    'mp3', 'ogg', 'wav', 'mp4', 'webm',
+    'woff2', 'woff', 'ttf', 'otf',
+}
+
+
+def _ext(name):
+    base = name.rsplit('/', 1)[-1]
+    return base.rsplit('.', 1)[-1].lower() if '.' in base[1:] else ''
+
+
+def safe_extract_zip(zip_path, dest):
+    """경로 이탈·허용 확장자·용량·개수 제한을 지키며 해제. 반환: 파일 수·해제 바이트."""
+    if os.path.getsize(zip_path) > ZIP_MAX_BYTES:
+        raise RuntimeError(f'zip 이 25MB 를 넘습니다 ({os.path.getsize(zip_path)} bytes)')
+    total, count = 0, 0
+    with zipfile.ZipFile(zip_path) as z:
+        infos = z.infolist()
+        for zi in infos:
+            name = zi.filename.replace('\\', '/')
+            if name.endswith('/'):
+                continue
+            if name.startswith('/') or re.match(r'^[a-zA-Z]:', name) or '..' in name.split('/'):
+                raise RuntimeError(f'안전하지 않은 zip 경로: {name[:80]}')
+            if name.startswith('__MACOSX/') or name.endswith('.DS_Store'):
+                continue
+            ext = _ext(name)
+            if ext not in ZIP_ALLOWED_EXT:
+                raise RuntimeError(f'허용되지 않은 확장자: {name[:80]}')
+            count += 1
+            total += zi.file_size
+            if count > ZIP_MAX_FILES or total > ZIP_MAX_UNCOMPRESSED:
+                raise RuntimeError('zip 파일 수/해제 용량 제한 초과 (600개, 150MB)')
+            out = os.path.normpath(os.path.join(dest, name))
+            if not out.startswith(os.path.normpath(dest) + os.sep):
+                raise RuntimeError(f'안전하지 않은 zip 경로: {name[:80]}')
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with z.open(zi) as src, open(out, 'wb') as dst:
+                shutil.copyfileobj(src, dst, 1024 * 256)
+    if not os.path.isfile(os.path.join(dest, 'index.html')):
+        raise RuntimeError('zip 루트에 index.html 이 없습니다')
+    return {'files': count, 'uncompressed': total}
+
+
+class _Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def serve_dir(directory):
+    srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(_Quiet, directory=directory))
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, srv.server_address[1]
+
+
+def download_build_zip(ref):
+    """ref = 로컬 경로 | Storage 버킷 내부 경로(`owner/slug/v1/build.zip`) | 전체 URL."""
+    if os.path.isfile(ref):
+        return ref, None
+    base = (os.environ.get('SUPABASE_URL') or 'https://waevdbksckdgdnazmtkl.supabase.co').rstrip('/')
+    key = os.environ.get('SUPABASE_DD_SECRET_KEY') or os.environ.get('SUPABASE_SERVICE_ROLE_KEY') or ''
+    if ref.startswith('http://') or ref.startswith('https://'):
+        url = ref
+    else:
+        url = f'{base}/storage/v1/object/dd-builds/{ref.lstrip("/")}'
+    if not key:
+        raise RuntimeError('SUPABASE_DD_SECRET_KEY 가 없어 비공개 빌드 버킷을 읽을 수 없습니다')
+    req = urllib.request.Request(url, headers={'apikey': key, 'Authorization': f'Bearer {key}'})
+    fd, path = tempfile.mkstemp(suffix='.zip', prefix='dd_build_')
+    with urllib.request.urlopen(req, timeout=60) as r, os.fdopen(fd, 'wb') as f:
+        shutil.copyfileobj(r, f, 1024 * 256)
+    return path, path
+
 
 try:
     from playwright.sync_api import sync_playwright
@@ -197,12 +283,34 @@ def post_to_supabase(submission_id, result):
         return json.loads(r.read().decode('utf-8'))
 
 
-def run(url, timeout_ms=30000, sample_ms=FPS_SAMPLE_MS, headed=False):
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=not headed)
-        desktop = measure(browser, url, DESKTOP, False, timeout_ms, sample_ms)
-        mobile = measure(browser, url, MOBILE, True, timeout_ms, sample_ms)
-        browser.close()
+def run(url, timeout_ms=30000, sample_ms=FPS_SAMPLE_MS, headed=False, zip_ref=None):
+    """zip_ref 가 있으면: 받아서 → 안전 해제 → 로컬 격리 폴더 HTTP 서버 → 실측."""
+    extracted = None
+    srv = None
+    cleanup_dl = None
+    build_meta = None
+    try:
+        if zip_ref:
+            zip_path, cleanup_dl = download_build_zip(zip_ref)
+            extracted = tempfile.mkdtemp(prefix='dd_build_extract_')
+            build_meta = safe_extract_zip(zip_path, extracted)
+            build_meta['zip_ref'] = zip_ref
+            srv, port = serve_dir(extracted)
+            url = f'http://127.0.0.1:{port}/index.html'
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=not headed)
+            desktop = measure(browser, url, DESKTOP, False, timeout_ms, sample_ms)
+            mobile = measure(browser, url, MOBILE, True, timeout_ms, sample_ms)
+            browser.close()
+    finally:
+        if srv is not None:
+            try: srv.shutdown()
+            except Exception: pass
+        if extracted:
+            shutil.rmtree(extracted, ignore_errors=True)
+        if cleanup_dl:
+            try: os.remove(cleanup_dl)
+            except Exception: pass
     verdict = score_and_verdict(desktop, mobile)
     result = {
         'url': url,
@@ -215,6 +323,7 @@ def run(url, timeout_ms=30000, sample_ms=FPS_SAMPLE_MS, headed=False):
             'errors_sample': (desktop.get('errors') or [])[:5] + (mobile.get('errors') or [])[:5],
             'scoring': 'HTTP200 30 · 콘솔에러 20 · 로드시간 15 · FPS 20 · 모바일 15 (통과: 양쪽 200·에러0·모바일OK·FPS≥30·로드≤6s·점수≥60)',
             'viewport': {'desktop': DESKTOP, 'mobile': MOBILE},
+            'build': build_meta or {'source': 'url'},
         },
     }
     return result
@@ -222,7 +331,9 @@ def run(url, timeout_ms=30000, sample_ms=FPS_SAMPLE_MS, headed=False):
 
 def main():
     ap = argparse.ArgumentParser(description='DD 게임즈 자동 QA (Playwright 실측)')
-    ap.add_argument('--url', required=True, help='게임 play_url (https://)')
+    ap.add_argument('--url', default=None, help='게임 play_url (https://)')
+    ap.add_argument('--zip', default=None, help='게임 빌드 .zip 로컬 경로 — 압축 해제 후 격리 폴더에서 실측')
+    ap.add_argument('--zip-url', default=None, help='Storage dd-builds 버킷 경로(owner/slug/v1/build.zip) 또는 URL — 받아서 해제 후 실측')
     ap.add_argument('--submission-id', default=None, help='dd_submissions.id (SQL/post 출력에 사용)')
     ap.add_argument('--out', default=None, help='결과 JSON 저장 경로')
     ap.add_argument('--sql-out', default=None, help='Supabase SQL Editor 용 SQL 저장 경로')
@@ -232,7 +343,11 @@ def main():
     ap.add_argument('--headed', action='store_true')
     args = ap.parse_args()
 
-    result = run(args.url, args.timeout_ms, args.sample_ms, args.headed)
+    zip_ref = args.zip or args.zip_url
+    if not args.url and not zip_ref:
+        ap.error('--url 또는 --zip / --zip-url 중 하나는 필요합니다')
+
+    result = run(args.url, args.timeout_ms, args.sample_ms, args.headed, zip_ref=zip_ref)
     text = json.dumps(result, ensure_ascii=False, indent=1)
     print(text)
     if args.out:

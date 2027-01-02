@@ -20,7 +20,13 @@ export interface AdminHost {
   onDataChanged(): void;
 }
 
-const ACTIVE_ORDER: Record<string, number> = { pending: 0, qa_running: 1, qa_passed: 2, qa_failed: 3, approved: 4, rejected: 5 };
+const ACTIVE_ORDER: Record<string, number> = { draft: 0, submitted: 0, pending: 0, qa_running: 1, qa_passed: 2, in_review: 2, qa_failed: 3, approved: 4, rejected: 5 };
+
+function fmtMB(n: number | null | undefined): string {
+  const v = Number(n) || 0;
+  if (!v) return '—';
+  return v >= 1024 * 1024 ? `${(v / 1024 / 1024).toFixed(2)} MB` : `${(v / 1024).toFixed(0)} KB`;
+}
 
 function googleIcon(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
@@ -208,8 +214,8 @@ export class AdminPanel {
     const count = (k: string) => this.subs.filter((s) => s.status === k).length;
     const chips: [string, string][] = [
       ['전체', String(this.subs.length)],
-      ['심사 대기', String(count('pending'))],
-      ['QA 통과', String(count('qa_passed'))],
+      ['심사 접수', String(count('submitted') + count('pending'))],
+      ['QA 통과', String(count('qa_passed') + count('in_review'))],
       ['QA 실패', String(count('qa_failed'))],
       ['라이브', String(count('approved'))],
       ['반려', String(count('rejected'))],
@@ -247,11 +253,38 @@ export class AdminPanel {
       info.append(el('dt', '', k));
       info.append(typeof v === 'string' ? el('dd', '', v) : makeDd(v, info));
     };
-    add('플레이 URL', (() => {
-      const a = el('a', '', pl.play_url || '—');
-      if (pl.play_url) { a.href = pl.play_url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'review-link'; }
-      return a;
-    })());
+    const isZipBuild = !!(s.build_zip_path || s.submission_kind === 'zip' || s.build_version);
+    if (isZipBuild) {
+      const hosted = `https://ddgames-play.pages.dev/g/${pl.slug || '—'}/v${s.build_version ?? '—'}/`;
+      add('빌드 버전', `v${s.build_version ?? '—'} · 불변 스냅샷${s.build_id ? '' : ' (빌드 미등록 — 임시 저장)'}`);
+      add('빌드 파일', s.build_zip_path ? `build.zip · ${fmtMB(s.build_zip_bytes)} · 파일 ${s.build_file_count ?? '—'}개 · 압축 해제 ${fmtMB(s.build_uncompressed_bytes)}` : '—');
+      add('격리 호스팅 URL', (() => {
+        const a = el('a', '', hosted);
+        a.href = hosted; a.target = '_blank'; a.rel = 'noopener'; a.className = 'review-link';
+        return a;
+      })());
+      if (s.build_zip_sha256) add('SHA-256', s.build_zip_sha256.slice(0, 24) + '…');
+      if (s.cover_wide_url || s.cover_portrait_url || s.cover_square_url) {
+        const covers = el('div', 'review-covers');
+        const cv = (label: string, url: string | null | undefined, cls: string) => {
+          if (!url) return;
+          const fig = el('figure', `review-cover ${cls}`);
+          const img = el('img'); img.src = url; img.alt = `${label} 커버`; img.loading = 'lazy';
+          fig.append(img, el('figcaption', '', label));
+          covers.append(fig);
+        };
+        cv('가로 16:9', s.cover_wide_url, 'is-wide');
+        cv('세로 2:3 CRT', s.cover_portrait_url, 'is-portrait');
+        cv('정사각 1:1', s.cover_square_url, 'is-square');
+        card.append(covers);
+      }
+    } else {
+      add('플레이 URL (레거시)', (() => {
+        const a = el('a', '', pl.play_url || '—');
+        if (pl.play_url) { a.href = pl.play_url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'review-link'; }
+        return a;
+      })());
+    }
     add('장르 · 방향', `${GENRES[pl.genre] || pl.genre || '—'} · ${pl.orientation || 'any'}`);
     add('조작법', pl.controls || '—');
     add('AI 도구', (pl.ai_tools || []).map((t) => AI_TOOLS[t] || t).join(', ') || '—');
@@ -310,7 +343,12 @@ export class AdminPanel {
       card.append(ok);
     } else {
       const acts = el('div', 'review-actions');
-      const approve = el('button', 'btn btn-primary', this.busyId === s.id ? '처리 중…' : '승인 (라이브 입점)');
+      const slugLive = this.subs.some((x) => x.status === 'approved' && String(x.game_payload?.slug || '') === String(pl.slug || ''));
+      const approveLabel = this.busyId === s.id ? '처리 중…'
+        : isZipBuild
+          ? (slugLive ? `승인 — v${s.build_version ?? '?'} 라이브 스위칭` : `승인 — 라이브 입점 (v${s.build_version ?? '?'})`)
+          : '승인 (라이브 입점)';
+      const approve = el('button', 'btn btn-primary', approveLabel);
       approve.type = 'button';
       approve.dataset.act = 'approve';
       approve.disabled = this.busyId === s.id || !hasPassed;

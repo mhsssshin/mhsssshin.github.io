@@ -38,6 +38,12 @@ export interface UIHost {
 }
 
 const LS_VIEW = 'dd_view_v1';
+
+/** 격리 호스팅(샌드박스 오리진) — DD 게임즈가 직접 서빙하는 업로드 빌드의 전용 도메인 */
+export const ISOLATED_PLAY_HOST = 'ddgames-play.pages.dev';
+export const ISOLATED_SANDBOX = new RegExp(`^https://([a-z0-9-]+\\.)?${ISOLATED_PLAY_HOST.replace(/\./g, '\\.')}/`, 'i');
+const SANDBOX_LEGACY = 'allow-scripts allow-pointer-lock allow-forms';
+const SANDBOX_ISOLATED = 'allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads';
 const LS_REVIEWS = 'dd_reviews_local_v1';
 
 function q<T extends HTMLElement = HTMLElement>(sel: string): T {
@@ -695,6 +701,10 @@ export class UI {
     loading.hidden = false;
     loading.classList.remove('is-slow');
     const frame = q<HTMLIFrameElement>('#playFrame');
+    // 격리 호스팅(dddgames-play.pages.dev)은 ddgames-kr.pages.dev 와 다른 사이트(pages.dev = PSL private suffix).
+    // 이 오리진에서만 allow-same-origin 을 허용해 게임이 자기만의 localStorage·Worker 를 쓸 수 있게 하되
+    // 메인 사이트의 Supabase 세션·쿠키에는 닿지 못한다. 레거시 외부 URL 은 기존의 불투명(opaque) 샌드박스 유지.
+    frame.setAttribute('sandbox', ISOLATED_SANDBOX.test(g.play_url) ? SANDBOX_ISOLATED : SANDBOX_LEGACY);
     frame.src = g.play_url;
     frame.onload = () => { loading.hidden = true; };
     (q<HTMLAnchorElement>('#playNewTab')).href = g.play_url;
